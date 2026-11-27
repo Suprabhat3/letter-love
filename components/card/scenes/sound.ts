@@ -1,4 +1,4 @@
-// Every sound in the Diwali scenes, synthesised — no audio files to ship,
+// Every sound in the opening scenes, synthesised — no audio files to ship,
 // license, or wait on over a festival-night mobile connection.
 //
 // Nothing plays until `unlock()` runs inside a user gesture (browsers enforce
@@ -212,10 +212,97 @@ export class Sound {
     this.hiss.gain.gain.setTargetAtTime(this.muted ? 0 : level * 0.35, t, 0.06);
   }
 
-  /** A soft tanpura-like Sa–Pa drone under the whole scene. */
-  startDrone() {
+  /**
+   * A music-box / celesta note: a pure tone with a little octave shimmer and
+   * a fast, plucked decay. The love scenes' answer to the temple bell.
+   */
+  note(freq = 660, gain = 0.1, at = 0) {
+    this.tone({ at, dur: 1.8, f0: freq, gain, attack: 0.004 });
+    this.tone({ at, dur: 0.9, f0: freq * 2, gain: gain * 0.28, attack: 0.003 });
+    this.tone({ at, dur: 0.4, f0: freq * 3.01, gain: gain * 0.08, attack: 0.002 });
+  }
+
+  /** A quick upward sparkle of notes: something small and lovely happened. */
+  twinkle(base = 1046.5) {
+    [1, 1.25, 1.5, 2].forEach((r, i) => this.note(base * r, 0.05, i * 0.06));
+  }
+
+  /** A slow major-seventh chord swelling in and out: the big moment. */
+  swell() {
+    for (const [f, d] of [
+      [261.63, 0],
+      [329.63, 0.08],
+      [392, 0.16],
+      [493.88, 0.24],
+      [523.25, 0.32],
+    ] as const) {
+      this.tone({ at: d, dur: 3.4, f0: f, gain: 0.07, attack: 0.7 });
+      this.tone({ at: d, dur: 3.0, f0: f * 2, gain: 0.018, attack: 0.9 });
+    }
+    this.noiseBurst({ dur: 2.2, type: "highpass", f0: 5000, f1: 9000, gain: 0.03, attack: 0.8 });
+  }
+
+  // -------------------------------------------------------------------------
+  // The confession's vocabulary: a phone, a heart, a jar
+  // -------------------------------------------------------------------------
+
+  /** A phone keyboard's soft tick. */
+  key(gain = 0.05) {
+    this.noiseBurst({ dur: 0.03, type: "bandpass", f0: 2600 + Math.random() * 900, q: 2, gain, attack: 0.001 });
+  }
+
+  /** Backspace: the same tick, lower and duller. */
+  erase() {
+    this.noiseBurst({ dur: 0.04, type: "bandpass", f0: 1300, q: 1.5, gain: 0.045, attack: 0.001 });
+  }
+
+  /** A message leaving: a short rising blip with air behind it. */
+  sent() {
+    this.tone({ dur: 0.16, f0: 740, f1: 1480, gain: 0.07, attack: 0.005 });
+    this.tone({ at: 0.09, dur: 0.22, f0: 1175, f1: 1760, gain: 0.05, attack: 0.005 });
+    this.noiseBurst({ dur: 0.35, type: "bandpass", f0: 900, f1: 3200, q: 1, gain: 0.08, attack: 0.04 });
+  }
+
+  /** Lub-dub. `k` 0..1 makes it harder (a racing heart is louder). */
+  thump(k = 0.5) {
+    const g = 0.28 + k * 0.25;
+    this.tone({ dur: 0.16, f0: 72, f1: 44, gain: g, attack: 0.006 });
+    this.noiseBurst({ dur: 0.08, type: "lowpass", f0: 260, gain: g * 0.35, attack: 0.004 });
+    this.tone({ at: 0.15, dur: 0.13, f0: 64, f1: 40, gain: g * 0.7, attack: 0.006 });
+  }
+
+  /** A heart monitor's beep. */
+  beep(freq = 988, gain = 0.035) {
+    this.tone({ dur: 0.09, f0: freq, gain, attack: 0.004, type: "triangle" });
+  }
+
+  /** Wings: a soft papery flutter. */
+  flutter(gain = 0.05) {
+    for (let i = 0; i < 4; i++) {
+      this.noiseBurst({ at: i * 0.045, dur: 0.035, type: "bandpass", f0: 1800 + Math.random() * 1200, q: 0.9, gain, attack: 0.006 });
+    }
+  }
+
+  /** A lid turning: a dry little creak. */
+  creak() {
+    this.noiseBurst({ dur: 0.18, type: "bandpass", f0: 700, f1: 1100, q: 6, gain: 0.08, attack: 0.02 });
+    this.tone({ dur: 0.14, f0: 210, f1: 240, gain: 0.03, attack: 0.02, type: "sawtooth" });
+  }
+
+  /** A lid coming off: pop. */
+  pop() {
+    this.tone({ dur: 0.12, f0: 520, f1: 180, gain: 0.18, attack: 0.002 });
+    this.noiseBurst({ dur: 0.07, type: "highpass", f0: 1800, gain: 0.12, attack: 0.001 });
+  }
+
+  /** A soft drone under the whole scene: a tanpura for Diwali, a warm pad for love. */
+  startDrone(kind: "tanpura" | "pad" = "tanpura") {
     const { ctx, master } = this;
     if (!ctx || !master || this.drone) return;
+    if (kind === "pad") {
+      this.startPad(ctx, master);
+      return;
+    }
     const gain = ctx.createGain();
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(0.05, ctx.currentTime, 1.5);
@@ -246,6 +333,47 @@ export class Sound {
     lfo.frequency.value = 0.18;
     const lfoGain = ctx.createGain();
     lfoGain.gain.value = 380;
+    lfo.connect(lfoGain).connect(filter.frequency);
+    lfo.start();
+    nodes.push(lfo);
+
+    this.drone = { gain, nodes };
+  }
+
+  /** Fmaj9, voiced low and soft, breathing slowly: candlelight, not a hymn. */
+  private startPad(ctx: AudioContext, master: GainNode) {
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(0.045, ctx.currentTime, 2);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 700;
+    filter.connect(gain).connect(master);
+
+    const nodes: AudioScheduledSourceNode[] = [];
+    for (const [f, detune, type] of [
+      [87.31, 0, "triangle"],
+      [174.61, -6, "sine"],
+      [220, 5, "triangle"],
+      [261.63, -3, "sine"],
+      [329.63, 4, "sine"],
+      [392, -5, "sine"],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = f;
+      osc.detune.value = detune;
+      const g = ctx.createGain();
+      g.gain.value = 0.3;
+      osc.connect(g).connect(filter);
+      osc.start();
+      nodes.push(osc);
+    }
+    // Breathing: the filter opens and closes over ~8 seconds.
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.12;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 260;
     lfo.connect(lfoGain).connect(filter.frequency);
     lfo.start();
     nodes.push(lfo);

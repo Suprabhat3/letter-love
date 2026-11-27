@@ -4,19 +4,10 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Mail, Volume2, VolumeX } from "lucide-react";
 import type { SceneId } from "@/lib/scenes";
 import { SCENES } from "@/lib/scenes";
+import { FAMILIES } from "./families";
 import { useScene, type SceneFactory, type SceneIO } from "./engine";
 import { Sound } from "./sound";
-import { createDiyaChain } from "./diyaChain";
-import { createPhuljhari } from "./phuljhari";
-import { createRangoli } from "./rangoli";
-import { createLanterns } from "./lanterns";
-
-const FACTORIES: Record<SceneId, SceneFactory> = {
-  "diya-chain": createDiyaChain,
-  phuljhari: createPhuljhari,
-  rangoli: createRangoli,
-  lanterns: createLanterns,
-};
+import { FACTORIES } from "./factories";
 
 const MUTE_KEY = "ll.scene.muted";
 
@@ -103,13 +94,16 @@ export default function ScenePlayer({ scene, to, from, wish, seed, onDone, readL
     return () => window.removeEventListener("keydown", onKey);
   }, [leave]);
 
+  const meta = SCENES.find((s) => s.id === scene)!;
+  const look = FAMILIES[meta.family];
+
   /** Audio can only start inside a gesture, so the first touch anywhere unlocks it. */
   const unlock = () => {
     if (unlocked.current) return;
     unlocked.current = true;
     sound.unlock();
     sound.setMuted(muted);
-    sound.startDrone();
+    sound.startDrone(look.drone);
   };
 
   const toggleMute = () => {
@@ -122,7 +116,7 @@ export default function ScenePlayer({ scene, to, from, wish, seed, onDone, readL
     }
   };
 
-  const meta = SCENES.find((s) => s.id === scene)!;
+
   const io: SceneIO = {
     to,
     from,
@@ -137,7 +131,7 @@ export default function ScenePlayer({ scene, to, from, wish, seed, onDone, readL
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`A Diwali letter${from ? ` from ${from}` : ""}`}
+      aria-label={look.title(from)}
       onPointerDownCapture={unlock}
       onKeyDownCapture={unlock}
       className={`fixed inset-0 z-100 overflow-hidden bg-black transition-opacity duration-700 ease-out-soft ${
@@ -147,8 +141,12 @@ export default function ScenePlayer({ scene, to, from, wish, seed, onDone, readL
       <SceneCanvas key={scene} factory={FACTORIES[scene]} io={io} label={`${meta.name}: ${meta.blurb}`} />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 md:p-6">
-        <p className="ll-rise-in max-w-[60%] font-serif text-sm italic tracking-wide text-amber-100/60">
-          {from ? `A Diwali letter from ${from}` : "A Diwali letter for you"}
+        <p
+          className={`ll-rise-in max-w-[60%] font-serif text-sm italic tracking-wide ${
+            meta.daylight ? "text-[#7a1f3d]/85 [text-shadow:0_1px_10px_rgba(255,255,255,0.8)]" : look.sceneTitleClass
+          }`}
+        >
+          {look.title(from)}
         </p>
         <div className="pointer-events-auto relative flex items-center gap-2">
           {/* Sound is opt-in and inaudible until the first touch, so say it
@@ -163,7 +161,11 @@ export default function ScenePlayer({ scene, to, from, wish, seed, onDone, readL
             onClick={toggleMute}
             aria-pressed={!muted}
             aria-label={muted ? "Turn sound on" : "Turn sound off"}
-            className="grid h-9 w-9 place-items-center rounded-full border border-amber-100/15 bg-white/5 text-amber-100/70 backdrop-blur-sm transition-[background-color,transform] duration-200 ease-out-strong hover:bg-white/10 active:scale-95"
+            className={`grid h-9 w-9 place-items-center rounded-full border backdrop-blur-sm transition-[background-color,transform] duration-200 ease-out-strong active:scale-95 ${
+              meta.daylight
+                ? "border-[#7a1f3d]/15 bg-white/45 text-[#7a1f3d]/80 hover:bg-white/65"
+                : "border-amber-100/15 bg-white/5 text-amber-100/70 hover:bg-white/10"
+            }`}
           >
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
@@ -189,11 +191,11 @@ export default function ScenePlayer({ scene, to, from, wish, seed, onDone, readL
         <button
           type="button"
           onClick={() => leave(finale ? "finished" : "skipped")}
-          style={{ "--ll-delay": "1200ms" } as CSSProperties}
+          style={{ "--ll-delay": "1200ms", "--ll-glow": look.ctaGlow } as CSSProperties}
           className={`ll-rise-in pointer-events-auto flex items-center gap-2 rounded-full transition-[background-color,color,box-shadow,transform,padding] duration-500 ease-out-strong active:scale-[0.97] ${
             finale
-              ? "ll-cta-glow bg-linear-to-r from-amber-300 via-amber-400 to-orange-400 px-7 py-3.5 text-base font-semibold text-amber-950 shadow-[0_0_44px_-6px_rgba(251,191,36,0.8)] pointer-fine:hover:scale-[1.03]"
-              : "border border-amber-100/20 bg-[#1a0d06]/55 px-5 py-2.5 text-sm font-medium text-amber-100/85 backdrop-blur-md pointer-fine:hover:bg-[#1a0d06]/80"
+              ? `ll-cta-glow px-7 py-3.5 text-base font-semibold pointer-fine:hover:scale-[1.03] ${look.ctaLit}`
+              : `border px-5 py-2.5 text-sm font-medium backdrop-blur-md ${look.ctaGhost}`
           }`}
         >
           <Mail size={finale ? 18 : 15} aria-hidden />

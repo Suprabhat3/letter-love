@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { track } from "@/lib/analytics";
+import type { SceneFamily } from "@/lib/scenes";
 
 /**
  * Share the card as a 1080×1920 story image.
@@ -17,11 +18,11 @@ import { track } from "@/lib/analytics";
  */
 export default function StoryShareButton({
   cardId,
-  night = false,
+  tone,
 }: {
   cardId: string;
-  /** Gold-on-dark styling, for cards that sit on a night backdrop. */
-  night?: boolean;
+  /** Dark-backdrop styling for scene cards: gold for Diwali, rose for love. */
+  tone?: SceneFamily;
 }) {
   const [busy, setBusy] = useState(false);
   const url = `/share/${encodeURIComponent(cardId)}/story`;
@@ -67,9 +68,13 @@ export default function StoryShareButton({
       // `transition-all`, which would also animate the disabled opacity swap
       // and make "Preparing…" fade in late.
       className={`rounded-full border px-5 py-2 text-xs font-medium shadow-sm transition-[background-color,color,transform] duration-200 ease-out-strong active:scale-[0.97] active:duration-100 disabled:opacity-60 ${
-        night
+        tone === "diwali"
           ? "border-amber-200/20 bg-white/5 text-amber-100/70 hover:bg-white/10 hover:text-amber-50"
-          : "border-foreground/10 bg-white/60 text-foreground/60 hover:bg-white/90 hover:text-foreground/80"
+          : tone === "love"
+            ? "border-rose-200/20 bg-white/5 text-rose-100/70 hover:bg-white/10 hover:text-rose-50"
+            : tone === "confession"
+              ? "border-pink-200/20 bg-white/5 text-pink-100/70 hover:bg-white/10 hover:text-pink-50"
+            : "border-foreground/10 bg-white/60 text-foreground/60 hover:bg-white/90 hover:text-foreground/80"
       }`}
     >
       {busy ? "Preparing…" : "Share as a story 📱"}

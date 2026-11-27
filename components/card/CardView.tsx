@@ -17,14 +17,12 @@ import CardStage from "./CardStage";
 import CardRenderer from "./CardRenderer";
 import EnvelopeGate from "./EnvelopeGate";
 import SceneGate from "./scenes/SceneGate";
-import { scenesForTemplate } from "@/lib/scenes";
+import { sceneFamily, scenesForTemplate } from "@/lib/scenes";
+import { FAMILIES } from "./scenes/families";
 import { getFontClasses } from "@/lib/fonts";
 import ReactionBar from "./ReactionBar";
 import ReplyCta from "./ReplyCta";
 import StoryShareButton from "./StoryShareButton";
-
-const NIGHT_BACKDROP =
-  "radial-gradient(120% 70% at 50% 100%, #3a160c 0%, transparent 60%), linear-gradient(180deg, #05030c 0%, #120a22 55%, #1d0c14 100%)";
 
 /** Feeds `.ll-rise-in`'s per-node delay without a style object per call site. */
 const delay = (ms: number) => ({ "--ll-delay": `${ms}ms` }) as CSSProperties;
@@ -59,6 +57,8 @@ export default function CardView({ card }: { card: PublicCard }) {
   const scene = scenesForTemplate(card.templateId).some((s) => s.id === style.scene)
     ? style.scene
     : undefined;
+  const family = scene ? sceneFamily(scene) : undefined;
+  const look = family ? FAMILIES[family] : undefined;
 
   // A card with no envelope is revealed from the start — which is every card
   // written before the envelope shipped. See readCardStyle: a link someone has
@@ -142,16 +142,20 @@ export default function CardView({ card }: { card: PublicCard }) {
       seed={card.id}
       phase={phase}
       // The scene ends on a night sky; the page it hands over to should too.
-      backdrop={scene ? NIGHT_BACKDROP : undefined}
+      backdrop={look?.backdrop}
     >
-      {scene ? (
+      {scene && look ? (
         <SceneGate
           scene={scene}
           cardId={card.id}
           to={content.recipientName?.trim() ?? ""}
           from={content.senderName?.trim() ?? ""}
-          message={content.message?.trim() || "May this Diwali fill your home with light."}
+          message={content.message?.trim() || look.messageFallback}
           wish={content.wish}
+          // Diwali frames the wish under the message; a love letter, the
+          // memory; a confession, how long it has been.
+          extra={family === "love" ? content.memory : family === "confession" ? content.since : content.wish}
+          petName={family === "love" ? content.petName : undefined}
           bodyFont={getFontClasses(style.font ?? theme.fontDefaults.body).body}
           onOpen={() => setRevealed(true)}
           onRead={() => setRead(true)}
@@ -188,25 +192,25 @@ export default function CardView({ card }: { card: PublicCard }) {
             // On the night backdrop the loop sits on a dark lacquered panel
             // with the letter's double gold rule, so it reads as part of the
             // same set rather than a light-theme widget dropped on top.
-            scene
-              ? "ll-rise-in rounded-[22px] border border-amber-300/25 bg-[#1c0f08]/75 px-5 py-7 shadow-[0_30px_70px_-25px_rgba(0,0,0,0.8),0_0_90px_-30px_rgba(251,191,36,0.3)] backdrop-blur-md"
+            look
+              ? `ll-rise-in rounded-[22px] border px-5 py-7 backdrop-blur-md ${look.loopPanel}`
               : ""
           }`}
-          style={scene ? delay(400) : undefined}
+          style={look ? delay(400) : undefined}
         >
-          {scene && (
+          {look && (
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-1.5 rounded-[17px] border border-amber-300/10"
+              className={`pointer-events-none absolute inset-1.5 rounded-[17px] border ${look.loopInnerBorder}`}
             />
           )}
 
-          {scene && (
+          {look && (
             <p
-              className="ll-rise-in font-serif text-lg italic text-amber-100/85"
+              className={`ll-rise-in font-serif text-lg italic ${look.loopTitleClass}`}
               style={delay(520)}
             >
-              Send a little light back
+              {look.loopTitle}
             </p>
           )}
 
@@ -216,11 +220,12 @@ export default function CardView({ card }: { card: PublicCard }) {
               cardId={card.id}
               initialCounts={counts}
               mine={mine}
-              night={Boolean(scene)}
+              tone={family}
+              meToo={family === "confession"}
             />
           </div>
 
-          {scene ? (
+          {look ? (
             <svg
               aria-hidden
               viewBox="0 0 160 12"
@@ -228,10 +233,18 @@ export default function CardView({ card }: { card: PublicCard }) {
               style={delay(760)}
               fill="none"
             >
-              <path d="M2 6h60M98 6h60" stroke="#e0b44c" strokeOpacity=".45" strokeWidth="1" />
-              <path d="M80 1l5 5-5 5-5-5z" fill="#e0b44c" fillOpacity=".8" />
-              <circle cx="68" cy="6" r="1.6" fill="#e0b44c" fillOpacity=".7" />
-              <circle cx="92" cy="6" r="1.6" fill="#e0b44c" fillOpacity=".7" />
+              <path d="M2 6h60M98 6h60" stroke={look.loopRule} strokeOpacity=".45" strokeWidth="1" />
+              {family === "love" || family === "confession" ? (
+                <path
+                  d="M80 11C76 8.4 74.3 6.8 74.3 5.2c0-1.2.9-2 2-2 .9 0 1.7.5 2.1 1.3.2.4 1 .4 1.2 0 .4-.8 1.2-1.3 2.1-1.3 1.1 0 2 .8 2 2 0 1.6-1.7 3.2-5.7 5.8Z"
+                  fill={look.loopRule}
+                  fillOpacity=".85"
+                />
+              ) : (
+                <path d="M80 1l5 5-5 5-5-5z" fill={look.loopRule} fillOpacity=".8" />
+              )}
+              <circle cx="68" cy="6" r="1.6" fill={look.loopRule} fillOpacity=".7" />
+              <circle cx="92" cy="6" r="1.6" fill={look.loopRule} fillOpacity=".7" />
             </svg>
           ) : (
             <div
@@ -246,19 +259,19 @@ export default function CardView({ card }: { card: PublicCard }) {
               cardId={card.id}
               templateId={card.templateId}
               senderName={content.senderName}
-              night={Boolean(scene)}
+              tone={family}
             />
           </div>
 
           <div className="ll-rise-in" style={delay(1060)}>
-            <StoryShareButton cardId={card.id} night={Boolean(scene)} />
+            <StoryShareButton cardId={card.id} tone={family} />
           </div>
         </div>
       )}
 
       <p
         className={`text-center text-xs italic font-serif ${
-          scene ? "text-amber-100/50" : "text-muted-foreground/50"
+          look ? look.footerClass : "text-muted-foreground/50"
         }`}
       >
         Made with LetterLove 💕

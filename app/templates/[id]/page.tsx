@@ -769,8 +769,12 @@ export default function TemplateEditorPage({ params }: PageProps) {
                         aria-pressed={scene === option.id}
                         className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-200 ${
                           scene === option.id
-                            ? "border-amber-500 bg-linear-to-br from-amber-50 to-orange-50 ring-1 ring-amber-500/30 shadow-md"
-                            : "border-white/80 bg-white/60 hover:border-amber-300 hover:bg-white"
+                            ? option.family !== "diwali"
+                              ? "border-rose-500 bg-linear-to-br from-rose-50 to-pink-50 ring-1 ring-rose-500/30 shadow-md"
+                              : "border-amber-500 bg-linear-to-br from-amber-50 to-orange-50 ring-1 ring-amber-500/30 shadow-md"
+                            : option.family !== "diwali"
+                              ? "border-white/80 bg-white/60 hover:border-rose-300 hover:bg-white"
+                              : "border-white/80 bg-white/60 hover:border-amber-300 hover:bg-white"
                         }`}
                       >
                         <span className="text-2xl leading-none">{option.emoji}</span>

@@ -2,6 +2,8 @@ import { ImageResponse } from "next/og";
 import { getPublicCard } from "@/lib/cards-server";
 import { resolveColor, resolveTheme } from "@/lib/theme";
 import { diwaliOgImage } from "@/components/og/DiwaliOg";
+import { loveOgImage } from "@/components/og/LoveOg";
+import { confessionOgImage } from "@/components/og/ConfessionOg";
 import { crawlerFriendly } from "@/components/og/respond";
 
 // Route segment config
@@ -48,10 +50,17 @@ export default async function Image({
     ), { maxAgeSec: 60 });
   }
 
-  // Diwali has its own preview: the night scene and envelope the card now
-  // opens with. Every other template keeps the config-driven card below.
+  // Diwali, Love Letter and Finally Saying It have their own previews: the scene and envelope
+  // the card now opens with. Every other template keeps the config-driven
+  // card below.
   if (card.templateId === "diwali") {
     return crawlerFriendly(await diwaliOgImage(card, size));
+  }
+  if (card.templateId === "love-letter") {
+    return crawlerFriendly(await loveOgImage(card, size));
+  }
+  if (card.templateId === "crush-confession") {
+    return crawlerFriendly(await confessionOgImage(card, size));
   }
 
   const content = card.content;

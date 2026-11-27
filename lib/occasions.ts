@@ -118,3 +118,21 @@ export function occasionCountdown({ occasion, daysAway }: FeaturedOccasion): str
   if (daysAway === 1) return `${occasion.name} is tomorrow`;
   return `${occasion.name} in ${daysAway} days`;
 }
+
+/**
+ * The next `limit` occasions from `today` (the day itself included), soonest
+ * first, one per template. Unlike `currentOccasion` this ignores `leadDays`:
+ * the landing page's clothesline shows what's coming even when it's months
+ * away.
+ */
+export function upcomingOccasions(today: Date = new Date(), limit = 4): FeaturedOccasion[] {
+  const seen = new Set<string>();
+  const out: FeaturedOccasion[] = [];
+  for (const occasion of OCCASIONS) {
+    const daysAway = daysUntil(occasion.date, today);
+    if (daysAway < 0 || seen.has(occasion.templateId)) continue;
+    seen.add(occasion.templateId);
+    out.push({ occasion, daysAway });
+  }
+  return out.sort((a, b) => a.daysAway - b.daysAway).slice(0, limit);
+}

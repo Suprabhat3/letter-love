@@ -24,7 +24,7 @@ export default function ContactPage() {
             </h1>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
               Have questions, feedback, or just want to share a love story?
-              We're all ears.
+              We&apos;re all ears.
             </p>
           </motion.div>
 
@@ -97,7 +97,7 @@ export default function ContactPage() {
               Need help with a generated letter?
             </h4>
             <p className="text-gray-600">
-              If you're having trouble with the AI or need tips on how to get
+              If you&apos;re having trouble with the AI or need tips on how to get
               the best results, check out our{" "}
               <Link
                 href="/#how-it-works"

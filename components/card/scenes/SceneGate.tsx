@@ -4,10 +4,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CS
 import { createPortal } from "react-dom";
 import { useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
-import type { SceneId } from "@/lib/scenes";
+import { sceneFamily, type SceneId } from "@/lib/scenes";
 import { track } from "@/lib/analytics";
-import DiwaliLetter from "./DiwaliLetter";
+import SceneLetter from "./SceneLetter";
 import LetterCeremony from "./LetterCeremony";
+import { FAMILIES } from "./families";
 
 // Loaded on demand: the canvas engine is only worth shipping to the cards
 // that use it, and only once we know the scene is going to play.
@@ -35,7 +36,11 @@ export interface SceneGateProps {
   to: string;
   from: string;
   message: string;
+  /** Handed to the scene (the lanterns carry it). */
   wish?: string;
+  /** The framed line under the letter's message. */
+  extra?: string;
+  petName?: string;
   bodyFont: string;
   /** The letter is on screen (counts the open). */
   onOpen?: () => void;
@@ -54,7 +59,8 @@ export interface SceneGateProps {
  * The letter is always in the DOM (crawlers, screen readers), just invisible
  * until its stage.
  */
-export default function SceneGate({ scene, cardId, to, from, message, wish, bodyFont, onOpen, onRead }: SceneGateProps) {
+export default function SceneGate({ scene, cardId, to, from, message, wish, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
+  const look = FAMILIES[sceneFamily(scene)];
   const reduceMotion = useReducedMotion();
   const mounted = useSyncExternalStore(
     subscribeNever,
@@ -129,13 +135,15 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, body
 
   return (
     <div className="relative flex w-full max-w-xl flex-col items-center">
-      <DiwaliLetter
+      <SceneLetter
         key={run}
         ref={paperRef}
+        skin={look.skin}
         to={to}
         from={from}
+        petName={petName}
         message={message}
-        wish={wish}
+        extra={extra}
         bodyFont={bodyFont}
         mode={stage === "read" ? "full" : stage === "stream" ? "stream" : "hidden"}
         onStreamEnd={streamDone}
@@ -144,13 +152,13 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, body
 
       {stage === "envelope" && box && (
         <>
-          <LetterCeremony width={box.w} height={box.h} to={to} onDone={ceremonyDone} />
+          <LetterCeremony skin={look.skin} width={box.w} height={box.h} to={to} onDone={ceremonyDone} />
           <p
             aria-live="polite"
-            className="ll-rise-in pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 max-w-[92vw] truncate rounded-full bg-black/40 px-4 py-1.5 text-[13px] tracking-wide text-amber-50/85 backdrop-blur-sm"
+            className={`ll-rise-in pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 max-w-[92vw] truncate rounded-full bg-black/40 px-4 py-1.5 text-[13px] tracking-wide backdrop-blur-sm ${look.captionClass}`}
             style={{ "--ll-delay": "300ms" } as CSSProperties}
           >
-            {from ? `Opening your letter from ${from}…` : "Opening your letter…"}
+            {look.caption(from)}
           </p>
         </>
       )}
@@ -159,9 +167,9 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, body
         <button
           type="button"
           onClick={replay}
-          className="ll-rise-in mt-5 rounded-full border border-amber-200/25 bg-amber-950/40 px-4 py-1.5 text-xs font-medium text-amber-100/80 shadow-sm backdrop-blur-sm transition-[background-color,transform] duration-200 ease-out-strong hover:bg-amber-950/60 active:scale-[0.97]"
+          className={`ll-rise-in mt-5 rounded-full border px-4 py-1.5 text-xs font-medium shadow-sm backdrop-blur-sm transition-[background-color,transform] duration-200 ease-out-strong active:scale-[0.97] ${look.replayClass}`}
         >
-          Play the Diwali opening again ✨
+          {look.replay}
         </button>
       )}
 

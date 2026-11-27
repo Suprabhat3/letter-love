@@ -19,15 +19,17 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Close menu when route changes
-  useEffect(() => {
+  // Close menu when route changes. Adjusting during render instead of in an
+  // effect avoids a second render pass with the menu still open.
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
     setIsMenuOpen(false);
-  }, [pathname]);
+  }
 
   const navLinks = [
     { name: "Templates", href: "/templates" },
-    { name: "How it Works", href: "/#features" },
-    { name: "Stories", href: "/#testimonials" },
+    { name: "How it Works", href: "/#how-it-works" },
     { name: "About", href: "/about" },
   ];
 

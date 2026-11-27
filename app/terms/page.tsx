@@ -32,7 +32,7 @@ export default function TermsPage() {
               </h3>
               <p>
                 LetterLove provides AI-powered tools to help you generate text
-                content ("letters"). You are free to use these letters for
+                content (&quot;letters&quot;). You are free to use these letters for
                 personal purposes. You agree not to use our service to generate
                 content that is hateful, abusive, illegal, or harmful to others.
               </p>

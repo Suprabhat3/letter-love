@@ -8,10 +8,8 @@ import { useAuth } from "@/lib/auth-context";
 import {
   Mail,
   Lock,
-  ArrowLeft,
   Loader2,
   CheckCircle2,
-  Sparkles,
   Heart,
 } from "lucide-react";
 import { SparklesIcon } from "@/components/SparklesIcon";
@@ -196,7 +194,7 @@ function AuthPageContent() {
                   Check Your Inbox
                 </h2>
                 <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
-                  We've sent a magic link to your email. Click it to confirm
+                  We&apos;ve sent a magic link to your email. Click it to confirm
                   your account and get started!
                 </p>
                 <button

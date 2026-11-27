@@ -5,6 +5,10 @@ import type { HTMLMotionProps, Variants } from "motion/react";
 import { motion, useAnimation, useReducedMotion } from "motion/react";
 import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 
+type DivMouseEvent = Parameters<
+ NonNullable<HTMLMotionProps<"div">["onMouseEnter"]>
+>[0];
+
 export interface SparklesIconHandle {
  startAnimation: () => void;
  stopAnimation: () => void;
@@ -43,18 +47,18 @@ const SparklesIcon = forwardRef<SparklesIconHandle, SparklesIconProps>(
   });
 
   const handleEnter = useCallback(
-   (e?: React.MouseEvent<HTMLDivElement>) => {
+   (e?: DivMouseEvent) => {
     if (!isAnimated || reduced) return;
     if (!isControlled.current) controls.start("animate");
-    else onMouseEnter?.(e as any);
+    else if (e) onMouseEnter?.(e);
    },
    [controls, reduced, isAnimated, onMouseEnter],
   );
 
   const handleLeave = useCallback(
-   (e?: React.MouseEvent<HTMLDivElement>) => {
+   (e?: DivMouseEvent) => {
     if (!isControlled.current) controls.start("normal");
-    else onMouseLeave?.(e as any);
+    else if (e) onMouseLeave?.(e);
    },
    [controls, onMouseLeave],
   );

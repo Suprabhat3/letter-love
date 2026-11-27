@@ -5,10 +5,29 @@
 // validate every stored row) can import the whitelist without pulling canvas
 // code into the server bundle.
 
-export type SceneId = "diya-chain" | "phuljhari" | "rangoli" | "lanterns";
+export type SceneId =
+  | "diya-chain"
+  | "phuljhari"
+  | "rangoli"
+  | "lanterns"
+  | "rose-bloom"
+  | "petal-rain"
+  | "constellation"
+  | "drafts"
+  | "heartbeat"
+  | "butterflies";
+
+/**
+ * Which set a scene belongs to. Everything around the canvas — the letter's
+ * stationery, the envelope, the page it hands over to — follows the family.
+ */
+export type SceneFamily = "diwali" | "love" | "confession";
 
 export interface SceneOption {
   id: SceneId;
+  family: SceneFamily;
+  /** Plays on a bright sky, so the overlay text has to be dark to read. */
+  daylight?: boolean;
   name: string;
   emoji: string;
   /** One line for the editor picker, written to the sender. */
@@ -18,33 +37,83 @@ export interface SceneOption {
 export const SCENES: readonly SceneOption[] = [
   {
     id: "diya-chain",
+    family: "diwali",
     name: "Diya Chain",
     emoji: "🪔",
     blurb: "They carry your flame from diya to diya, then the sky spells their name in fireworks.",
   },
   {
     id: "phuljhari",
+    family: "diwali",
     name: "Phuljhari",
     emoji: "🎇",
     blurb: "In the dark, they hold a sparkler and write their own name in light.",
   },
   {
     id: "rangoli",
+    family: "diwali",
     name: "Rangoli",
     emoji: "🌸",
     blurb: "They light one diya and a rangoli made just for them pours itself around it.",
   },
   {
     id: "lanterns",
+    family: "diwali",
     name: "Sky Lanterns",
     emoji: "🏮",
     blurb: "Each lantern they release carries part of your wish into the sky, until the whole sky glows.",
+  },
+  {
+    id: "rose-bloom",
+    family: "love",
+    daylight: true,
+    name: "Blooming Rose",
+    emoji: "🌹",
+    blurb: "They hold a rosebud until it opens, petal by petal — then the petals drift off and spell their name.",
+  },
+  {
+    id: "petal-rain",
+    family: "love",
+    daylight: true,
+    name: "Petal Rain",
+    emoji: "🌸",
+    blurb: "Petals fall from a cherry tree in spring. Every one they catch whispers a little love word, until the petals gather into a heart around their name.",
+  },
+  {
+    id: "constellation",
+    family: "love",
+    name: "Constellation",
+    emoji: "✨",
+    blurb: "They join the stars one by one. The lines become a heart, and their name lights up in the sky.",
+  },
+  {
+    id: "drafts",
+    family: "confession",
+    name: "The Drafts",
+    emoji: "📱",
+    blurb: "2 a.m., your phone, a message typed and deleted over and over. They give you the courage — and press send.",
+  },
+  {
+    id: "heartbeat",
+    family: "confession",
+    name: "Heartbeat",
+    emoji: "💓",
+    blurb: "Every tap makes your heart race faster, until the heartbeat line writes their name.",
+  },
+  {
+    id: "butterflies",
+    family: "confession",
+    name: "Jar of Butterflies",
+    emoji: "🦋",
+    blurb: "All the butterflies they give you, kept in a jar. They open it — and the butterflies spell their name.",
   },
 ];
 
 /** Which templates offer scenes. Keyed by template id. */
 const TEMPLATE_SCENES: Record<string, readonly SceneId[]> = {
-  diwali: SCENES.map((s) => s.id),
+  diwali: SCENES.filter((s) => s.family === "diwali").map((s) => s.id),
+  "love-letter": SCENES.filter((s) => s.family === "love").map((s) => s.id),
+  "crush-confession": SCENES.filter((s) => s.family === "confession").map((s) => s.id),
 };
 
 export function isSceneId(value: unknown): value is SceneId {
@@ -59,4 +128,8 @@ export function scenesForTemplate(templateId: string): readonly SceneOption[] {
 /** The scene a fresh card of this template starts on, if any. */
 export function defaultSceneFor(templateId: string): SceneId | undefined {
   return TEMPLATE_SCENES[templateId]?.[0];
+}
+
+export function sceneFamily(id: SceneId): SceneFamily {
+  return SCENES.find((s) => s.id === id)?.family ?? "diwali";
 }

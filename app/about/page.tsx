@@ -27,7 +27,7 @@ export default function AboutPage() {
               Create the Perfect Words.
             </h1>
             <p className="text-lg md:text-xl text-gray-600 leading-relaxed mb-8">
-              LetterLove isn't just a tool, it's your personal cupid. We help
+              LetterLove isn&apos;t just a tool, it&apos;s your personal cupid. We help
               you articulate the emotions that are often too hard to say,
               wrapping them in beautiful, AI-crafted letters.
             </p>
@@ -99,7 +99,7 @@ export default function AboutPage() {
                   Know the Founder
                 </h3>
                 <h2 className="text-4xl font-serif font-bold text-gray-900 mb-6">
-                  Hi, I'm Suprabhat!
+                  Hi, I&apos;m Suprabhat!
                 </h2>
 
                 <div className="prose prose-lg text-gray-600 leading-relaxed space-y-4">
@@ -119,7 +119,7 @@ export default function AboutPage() {
                     accessible, and just as touching.
                   </p>
                   <p>
-                    When I'm not coding, you'll find me exploring new coffee
+                    When I&apos;m not coding, you&apos;ll find me exploring new coffee
                     shops, reading, or dreaming up new ways to make the internet
                     a friendlier, warmer place.
                   </p>

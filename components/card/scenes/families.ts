@@ -1,0 +1,116 @@
+import type { SceneFamily } from "@/lib/scenes";
+import type { LetterSkin } from "./letterSkin";
+import { diwaliSkin } from "./skinDiwali";
+import { loveSkin } from "./skinLove";
+import { notebookSkin } from "./skinNotebook";
+
+/**
+ * What a scene family decides outside the canvas: the letter it hands over
+ * to, the music under it, the page the letter lands on, and the words around
+ * it all.
+ */
+export interface FamilyLook {
+  skin: LetterSkin;
+  drone: "tanpura" | "pad";
+  /** CSS background for the card page once the scene has ended. */
+  backdrop: string;
+  /** Top-left of the scene, and the dialog's accessible name. */
+  title: (from: string) => string;
+  /** Used if a card somehow has no message. */
+  messageFallback: string;
+  /** Shown while the envelope opens. */
+  caption: (from: string) => string;
+  replay: string;
+  replayClass: string;
+  captionClass: string;
+  /** Heading over the reactions and reply. */
+  loopTitle: string;
+  loopPanel: string;
+  loopInnerBorder: string;
+  loopTitleClass: string;
+  loopRule: string;
+  footerClass: string;
+  /** Scene chrome: the title, the quiet "Read the letter", the lit finale button. */
+  sceneTitleClass: string;
+  ctaGhost: string;
+  ctaLit: string;
+  /** RGB triple for the lit button's pulsing glow. */
+  ctaGlow: string;
+}
+
+const diwali: FamilyLook = {
+  skin: diwaliSkin,
+  drone: "tanpura",
+  backdrop:
+    "radial-gradient(120% 70% at 50% 100%, #3a160c 0%, transparent 60%), linear-gradient(180deg, #05030c 0%, #120a22 55%, #1d0c14 100%)",
+  title: (from) => (from ? `A Diwali letter from ${from}` : "A Diwali letter for you"),
+  messageFallback: "May this Diwali fill your home with light.",
+  caption: (from) => (from ? `Opening your letter from ${from}…` : "Opening your letter…"),
+  replay: "Play the Diwali opening again ✨",
+  replayClass:
+    "border-amber-200/25 bg-amber-950/40 text-amber-100/80 hover:bg-amber-950/60",
+  captionClass: "text-amber-50/85",
+  loopTitle: "Send a little light back",
+  loopPanel:
+    "border-amber-300/25 bg-[#1c0f08]/75 shadow-[0_30px_70px_-25px_rgba(0,0,0,0.8),0_0_90px_-30px_rgba(251,191,36,0.3)]",
+  loopInnerBorder: "border-amber-300/10",
+  loopTitleClass: "text-amber-100/85",
+  loopRule: "#e0b44c",
+  footerClass: "text-amber-100/50",
+  sceneTitleClass: "text-amber-100/60",
+  ctaGhost: "border-amber-100/20 bg-[#1a0d06]/55 text-amber-100/85 pointer-fine:hover:bg-[#1a0d06]/80",
+  ctaLit: "bg-linear-to-r from-amber-300 via-amber-400 to-orange-400 text-amber-950",
+  ctaGlow: "251 191 36",
+};
+
+const love: FamilyLook = {
+  skin: loveSkin,
+  drone: "pad",
+  backdrop:
+    "radial-gradient(120% 70% at 50% 100%, #4a1426 0%, transparent 60%), radial-gradient(80% 50% at 50% 0%, #2a1236 0%, transparent 70%), linear-gradient(180deg, #0b0614 0%, #1e0d24 55%, #2a0c1c 100%)",
+  title: (from) => (from ? `A love letter from ${from}` : "A love letter for you"),
+  messageFallback: "Every moment with you feels like magic.",
+  caption: (from) => (from ? `Opening ${from}'s letter…` : "Opening your letter…"),
+  replay: "Watch the opening again ♡",
+  replayClass:
+    "border-rose-200/25 bg-[#3a0f20]/45 text-rose-100/80 hover:bg-[#3a0f20]/65",
+  captionClass: "text-rose-50/85",
+  loopTitle: "Send some love back",
+  loopPanel:
+    "border-rose-300/25 bg-[#22091a]/75 shadow-[0_30px_70px_-25px_rgba(0,0,0,0.8),0_0_90px_-30px_rgba(244,114,182,0.32)]",
+  loopInnerBorder: "border-rose-300/10",
+  loopTitleClass: "text-rose-100/85",
+  loopRule: "#e8a0ae",
+  footerClass: "text-rose-100/50",
+  sceneTitleClass: "text-rose-100/65",
+  ctaGhost: "border-rose-100/20 bg-[#2a0b16]/55 text-rose-50/85 pointer-fine:hover:bg-[#2a0b16]/80",
+  ctaLit: "bg-linear-to-r from-[#fcd5dc] via-[#f39bb0] to-[#e46b8a] text-[#3b0a1a]",
+  ctaGlow: "244 114 182",
+};
+
+/** 2 a.m. in a bedroom lit by a phone: indigo, with a blush of fairy lights. */
+const confession: FamilyLook = {
+  skin: notebookSkin,
+  drone: "pad",
+  backdrop:
+    "radial-gradient(110% 60% at 50% 100%, #3b1636 0%, transparent 60%), radial-gradient(70% 45% at 80% 0%, #232a5c 0%, transparent 70%), linear-gradient(180deg, #080a1c 0%, #121433 55%, #1d1230 100%)",
+  title: (from) => (from ? `${from} has something to tell you` : "Someone has something to tell you"),
+  messageFallback: "I've typed and deleted this so many times. Not this time.",
+  caption: (from) => (from ? `${from} finally sent it…` : "It's finally sent…"),
+  replay: "Watch it again 🫣",
+  replayClass: "border-pink-200/25 bg-[#1b1a3d]/50 text-pink-100/80 hover:bg-[#1b1a3d]/70",
+  captionClass: "text-pink-50/85",
+  loopTitle: "So… what do you say?",
+  loopPanel:
+    "border-pink-300/20 bg-[#131331]/75 shadow-[0_30px_70px_-25px_rgba(0,0,0,0.8),0_0_90px_-30px_rgba(249,168,212,0.3)]",
+  loopInnerBorder: "border-pink-300/10",
+  loopTitleClass: "text-pink-100/85",
+  loopRule: "#f5a3bd",
+  footerClass: "text-pink-100/45",
+  sceneTitleClass: "text-pink-100/65",
+  ctaGhost: "border-pink-100/20 bg-[#12122e]/55 text-pink-50/85 pointer-fine:hover:bg-[#12122e]/80",
+  ctaLit: "bg-linear-to-r from-[#ffd6e2] via-[#ff9fbc] to-[#f0628f] text-[#3a0a22]",
+  ctaGlow: "249 128 170",
+};
+
+export const FAMILIES: Record<SceneFamily, FamilyLook> = { diwali, love, confession };

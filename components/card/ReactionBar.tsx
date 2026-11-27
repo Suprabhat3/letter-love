@@ -4,11 +4,37 @@ import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { track } from "@/lib/analytics";
 import { sendReaction } from "@/lib/engagement-client";
 import {
+  ME_TOO,
   REACTIONS,
   totalReactions,
   type ReactionCounts,
   type ReactionEmoji,
 } from "@/lib/reactions";
+import type { SceneFamily } from "@/lib/scenes";
+
+const TONES: Record<SceneFamily, { label: string; group: string; on: string; off: string; count: string }> = {
+  diwali: {
+    label: "text-amber-100/55",
+    group: "border-amber-200/15 bg-white/4 shadow-[inset_0_1px_0_rgba(255,236,170,0.08)]",
+    on: "scale-105 bg-amber-400/20 shadow-[inset_0_0_0_1px_rgba(252,211,77,0.55),0_0_18px_-4px_rgba(251,191,36,0.6)]",
+    off: "scale-100 hover:bg-amber-200/10 focus-visible:bg-amber-200/10",
+    count: "text-amber-100/75",
+  },
+  love: {
+    label: "text-rose-100/55",
+    group: "border-rose-200/15 bg-white/4 shadow-[inset_0_1px_0_rgba(255,228,234,0.08)]",
+    on: "scale-105 bg-rose-400/20 shadow-[inset_0_0_0_1px_rgba(253,164,175,0.6),0_0_18px_-4px_rgba(244,114,182,0.6)]",
+    off: "scale-100 hover:bg-rose-200/10 focus-visible:bg-rose-200/10",
+    count: "text-rose-100/75",
+  },
+  confession: {
+    label: "text-pink-100/55",
+    group: "border-pink-200/15 bg-white/4 shadow-[inset_0_1px_0_rgba(255,228,240,0.08)]",
+    on: "scale-105 bg-pink-400/20 shadow-[inset_0_0_0_1px_rgba(249,168,212,0.6),0_0_18px_-4px_rgba(249,128,170,0.6)]",
+    off: "scale-100 hover:bg-pink-200/10 focus-visible:bg-pink-200/10",
+    count: "text-pink-100/75",
+  },
+};
 
 export interface ReactionBarProps {
   cardId: string;
@@ -16,8 +42,10 @@ export interface ReactionBarProps {
   initialCounts: ReactionCounts;
   /** Which reactions this viewer already has on, learned from the view beacon. */
   mine: readonly ReactionEmoji[];
-  /** Gold-on-dark styling, for cards that sit on a night backdrop. */
-  night?: boolean;
+  /** Dark-backdrop styling for scene cards: gold for Diwali, rose for love. */
+  tone?: SceneFamily;
+  /** Lead with the confession's own answer, "Me too 🫣". */
+  meToo?: boolean;
 }
 
 /** One throwaway emoji drifting off a tapped button. */
@@ -44,7 +72,8 @@ export default function ReactionBar({
   cardId,
   initialCounts,
   mine,
-  night = false,
+  tone,
+  meToo = false,
 }: ReactionBarProps) {
   const [counts, setCounts] = useState<ReactionCounts>(initialCounts);
   const [active, setActive] = useState<ReadonlySet<string>>(
@@ -131,12 +160,54 @@ export default function ReactionBar({
   );
 
   const total = totalReactions(counts);
+  const night = tone ? TONES[tone] : null;
+
+  const meTooOn = active.has(ME_TOO.emoji);
+  const meTooCount = counts[ME_TOO.emoji] ?? 0;
 
   return (
     <div className="flex w-full flex-col items-center gap-2.5">
+      {/* The answer a confession is actually waiting for, bigger than the
+          rest and on its own line, so it reads as the question's answer. */}
+      {meToo && (
+        <button
+          type="button"
+          onClick={() => toggle(ME_TOO.emoji)}
+          aria-pressed={meTooOn}
+          className={`relative mb-1 flex items-center gap-2 rounded-full px-6 py-2.5 text-base font-semibold transition-[background-color,box-shadow,transform,color] duration-300 ease-out-strong active:scale-[0.95] active:duration-100 ${
+            meTooOn
+              ? "scale-105 bg-linear-to-r from-[#ffd6e2] via-[#ff9fbc] to-[#f0628f] text-[#3a0a22] shadow-[0_0_36px_-6px_rgba(249,128,170,0.85)]"
+              : "border border-pink-200/35 bg-pink-300/10 text-pink-50 shadow-[0_0_24px_-10px_rgba(249,128,170,0.7)] hover:bg-pink-300/20"
+          }`}
+        >
+          <span aria-hidden className="text-xl leading-none">
+            {ME_TOO.emoji}
+          </span>
+          {meTooOn ? "You said me too" : ME_TOO.label}
+          {meTooCount > 0 && (
+            <span className={`text-xs font-medium tabular-nums ${meTooOn ? "text-[#3a0a22]/70" : "text-pink-100/70"}`}>
+              {meTooCount}
+            </span>
+          )}
+          {flies
+            .filter((fly) => fly.emoji === ME_TOO.emoji)
+            .flatMap((fly) =>
+              ["💗", "🫣", "💞"].map((e, i) => (
+                <span
+                  key={`${fly.id}-${i}`}
+                  aria-hidden
+                  className="ll-react-fly text-xl"
+                  style={{ "--ll-dx": `${fly.dx + (i - 1) * 26}px` } as CSSProperties}
+                >
+                  {e}
+                </span>
+              )),
+            )}
+        </button>
+      )}
       <p
         className={`text-xs tracking-wide transition-colors duration-200 ${
-          night ? "text-amber-100/55" : "text-foreground/45"
+          night ? night.label : "text-foreground/45"
         }`}
       >
         {total > 0
@@ -149,7 +220,7 @@ export default function ReactionBar({
         aria-label="React to this letter"
         className={`flex flex-wrap items-center justify-center gap-1 rounded-full border p-1.5 backdrop-blur-sm ${
           night
-            ? "border-amber-200/15 bg-white/4 shadow-[inset_0_1px_0_rgba(255,236,170,0.08)]"
+            ? night.group
             : "border-white/60 bg-white/70 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.12)]"
         }`}
       >
@@ -169,10 +240,10 @@ export default function ReactionBar({
               className={`relative flex items-center gap-1 rounded-full px-2.5 py-1.5 text-base transition-[background-color,box-shadow,transform] duration-200 ease-out-strong active:scale-[0.92] active:duration-100 ${
                 on
                   ? night
-                    ? "scale-105 bg-amber-400/20 shadow-[inset_0_0_0_1px_rgba(252,211,77,0.55),0_0_18px_-4px_rgba(251,191,36,0.6)]"
+                    ? night.on
                     : "scale-105 bg-pink-100 shadow-[inset_0_0_0_1px_var(--color-pink-300)]"
                   : night
-                    ? "scale-100 hover:bg-amber-200/10 focus-visible:bg-amber-200/10"
+                    ? night.off
                     : "scale-100 hover:bg-black/5 focus-visible:bg-black/5"
               }`}
             >
@@ -180,7 +251,7 @@ export default function ReactionBar({
               {count > 0 && (
                 <span
                   className={`text-xs font-medium tabular-nums ${
-                    night ? "text-amber-100/75" : "text-foreground/60"
+                    night ? night.count : "text-foreground/60"
                   }`}
                 >
                   {count}

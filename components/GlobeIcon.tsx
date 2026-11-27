@@ -5,6 +5,10 @@ import type { HTMLMotionProps, Variants } from "motion/react";
 import { motion, useAnimation, useReducedMotion } from "motion/react";
 import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 
+type DivMouseEvent = Parameters<
+ NonNullable<HTMLMotionProps<"div">["onMouseEnter"]>
+>[0];
+
 export interface GlobeIconHandle {
  startAnimation: () => void;
  stopAnimation: () => void;
@@ -54,25 +58,25 @@ const GlobeIcon = forwardRef<GlobeIconHandle, GlobeIconProps>(
   });
 
   const handleEnter = useCallback(
-   (e?: React.MouseEvent<HTMLDivElement>) => {
+   (e?: DivMouseEvent) => {
     if (!isAnimated || reduced) return;
     if (!isControlled.current) {
      controls.start("animate");
      pathControls.start("animate");
     } else {
-     onMouseEnter?.(e as any);
+     if (e) onMouseEnter?.(e);
     }
    },
    [controls, pathControls, reduced, isAnimated, onMouseEnter],
   );
 
   const handleLeave = useCallback(
-   (e?: React.MouseEvent<HTMLDivElement>) => {
+   (e?: DivMouseEvent) => {
     if (!isControlled.current) {
      controls.start("normal");
      pathControls.start("normal");
     } else {
-     onMouseLeave?.(e as any);
+     if (e) onMouseLeave?.(e);
     }
    },
    [controls, pathControls, onMouseLeave],

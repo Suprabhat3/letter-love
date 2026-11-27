@@ -1,16 +1,28 @@
 import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { Twitter, Linkedin, Github, Heart, Mail } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Twitter, Linkedin, Github } from "lucide-react";
 import Image from "next/image";
 
-export default function Footer() {
+/**
+ * `night`: the landing page's footer, which sits on the dark ground under
+ * chapter 5's night meadow (DESIGN.md §11). Every other page keeps the day
+ * footer.
+ */
+export default function Footer({ night = false }: { night?: boolean }) {
   return (
-    <footer className="relative bg-white pt-12 pb-8 md:pt-20 md:pb-10 overflow-hidden">
-      {/* Top Gradient Line */}
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-pink-200 via-purple-200 to-orange-200" />
+    <footer
+      data-night={night ? "" : undefined}
+      className={`ll-footer relative pt-12 pb-8 md:pt-20 md:pb-10 overflow-hidden ${night ? "ll-footer-night" : "bg-white"}`}
+    >
+      {!night && (
+        <>
+          {/* Top Gradient Line */}
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-pink-200 via-purple-200 to-orange-200" />
 
-      {/* Background Decor */}
-      <div className="absolute top-0 right-0 w-[300px] h-[300px] md:w-[500px] md:h-[500px] bg-pink-50/50 rounded-full blur-[60px] md:blur-[100px] pointer-events-none -translate-y-1/2 translate-x-1/2" />
+          {/* Background Decor */}
+          <div className="absolute top-0 right-0 w-[300px] h-[300px] md:w-[500px] md:h-[500px] bg-pink-50/50 rounded-full blur-[60px] md:blur-[100px] pointer-events-none -translate-y-1/2 translate-x-1/2" />
+        </>
+      )}
 
       {/* Decorative Images */}
       <div className="absolute inset-0 z-0 md:left-auto md:right-0 md:w-1/2 overflow-hidden pointer-events-none hidden md:block">
@@ -27,27 +39,30 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="col-span-2 lg:col-span-4 space-y-4 md:space-y-6 text-center lg:text-left flex flex-col items-center lg:block px-4">
             <Link href="/" className="inline-block">
-              <span className="text-3xl font-serif font-bold tracking-tight text-foreground font-valty">
-                Letter<span className="text-pink-500">Love</span>.
+              <span className="ll-footer-brand text-3xl font-serif font-bold tracking-tight text-foreground font-valty">
+                Letter<span className="ll-footer-accent text-pink-500">Love</span>.
               </span>
             </Link>
-            <p className="text-foreground/60 text-base md:text-lg leading-relaxed max-w-sm mx-auto lg:mx-0 italic">
+            <p className="ll-footer-muted text-foreground/60 text-base md:text-lg leading-relaxed max-w-sm mx-auto lg:mx-0 italic">
               Helping you find the perfect words for the people who matter most.
               Write from the heart, with a little help from AI.
             </p>
             <div className="flex items-center justify-center lg:justify-start gap-4 pt-2">
               <SocialLink
                 href="https://x.com/suprabhat_3"
+                label="X (Twitter)"
                 target="_blank"
                 icon={Twitter}
               />
               <SocialLink
                 href="https://www.linkedin.com/in/suprabhatt/"
+                label="LinkedIn"
                 target="_blank"
                 icon={Linkedin}
               />
               <SocialLink
                 href="https://github.com/suprabhat3"
+                label="GitHub"
                 target="_blank"
                 icon={Github}
               />
@@ -56,18 +71,17 @@ export default function Footer() {
 
           {/* Links Columns */}
           <div className="col-span-1 lg:col-span-2 lg:pl-0 pl-4">
-            <h4 className="font-bold text-foreground mb-4 md:mb-6">Explore</h4>
-            <ul className="space-y-3 md:space-y-4 text-sm text-foreground/70">
+            <h4 className="ll-footer-head font-bold text-foreground mb-4 md:mb-6">Explore</h4>
+            <ul className="ll-footer-links space-y-3 md:space-y-4 text-sm text-foreground/70">
               <FooterLink href="/templates">Browse Templates</FooterLink>
-              <FooterLink href="/#features">How It Works</FooterLink>
-              <FooterLink href="/#testimonials">Love Stories</FooterLink>
+              <FooterLink href="/#how-it-works">How It Works</FooterLink>
               <FooterLink href="/#support">Support Us</FooterLink>
             </ul>
           </div>
 
           <div className="col-span-1 lg:col-span-2">
-            <h4 className="font-bold text-foreground mb-4 md:mb-6">Company</h4>
-            <ul className="space-y-3 md:space-y-4 text-sm text-foreground/70">
+            <h4 className="ll-footer-head font-bold text-foreground mb-4 md:mb-6">Company</h4>
+            <ul className="ll-footer-links space-y-3 md:space-y-4 text-sm text-foreground/70">
               <FooterLink href="/about">About Us</FooterLink>
               <FooterLink href="/privacy">Privacy Policy</FooterLink>
               <FooterLink href="/terms">Terms & Conditions</FooterLink>
@@ -77,9 +91,9 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-pink-100/50 flex justify-center py-6">
-          <p className="text-lg md:text-2xl font-valty italic text-foreground/60 text-center tracking-wide px-4 ">
-            "To love and be loved is to feel the sun from both sides."
+        <div className="ll-footer-rule pt-8 border-t border-pink-100/50 flex justify-center py-6">
+          <p className="ll-footer-muted text-lg md:text-2xl font-valty italic text-foreground/60 text-center tracking-wide px-4 ">
+            &quot;To love and be loved is to feel the sun from both sides.&quot;
           </p>
         </div>
       </div>
@@ -91,18 +105,21 @@ function SocialLink({
   href,
   icon: Icon,
   target,
+  label,
 }: {
   href: string;
-  icon: any;
+  label: string;
+  icon: LucideIcon;
   target: "_blank";
 }) {
   return (
     <Link
       href={href}
       target={target}
-      className="w-10 h-10 rounded-full bg-pink-50 flex items-center justify-center text-pink-600 hover:bg-pink-100 hover:text-pink-700 transition-colors"
+      aria-label={label}
+      className="ll-footer-social w-10 h-10 rounded-full bg-pink-50 flex items-center justify-center text-pink-600 hover:bg-pink-100 hover:text-pink-700 transition-colors"
     >
-      <Icon className="w-5 h-5" />
+      <Icon className="w-5 h-5" aria-hidden />
     </Link>
   );
 }

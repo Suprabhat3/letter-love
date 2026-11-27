@@ -979,11 +979,11 @@ h6 {
 
   0%,
   100% {
-    box-shadow: 0 0 36px -8px rgba(251, 191, 36, 0.7);
+    box-shadow: 0 0 36px -8px rgb(var(--ll-glow, 251 191 36) / 0.7);
   }
 
   50% {
-    box-shadow: 0 0 60px -4px rgba(251, 191, 36, 0.95);
+    box-shadow: 0 0 60px -4px rgb(var(--ll-glow, 251 191 36) / 0.95);
   }
 }
 
@@ -1045,4 +1045,1695 @@ h6 {
     animation-duration: 200ms;
     animation-delay: 0ms;
   }
+}
+/* ── LetterLove design system (see DESIGN.md) ──────────────────────────────
+   The storybook palette. Rose is the only saturated colour in the UI; the
+   rest are warm neutrals. Illustration-only colours live in the hero scene. */
+:root {
+  --ll-rose-600: #e2306f;
+  --ll-rose-500: #ec4d86;
+  --ll-rose-300: #f7a3c0;
+  --ll-rose-100: #fce3ec;
+  --ll-blush-50: #fdf3f6;
+  --ll-sky-top: #f9d9e6;
+  --ll-sky-bottom: #fdeff2;
+  --ll-ink-900: #2a2326;
+  --ll-ink-700: #4a4245;
+  --ll-ink-500: #7a6f73;
+  --ll-graphite: #5b5457;
+  --ll-paper: #ffffff;
+
+  --ll-shadow-sm: 0 2px 8px rgb(226 48 111 / 0.08);
+  --ll-shadow-md: 0 10px 30px rgb(226 48 111 / 0.12);
+  --ll-shadow-cta: 0 10px 24px rgb(226 48 111 / 0.3);
+  /* chapter skies, one per time of day (DESIGN.md §11) */
+  --ll-golden-top: #fbe3cf;
+  --ll-golden-bottom: #fdf1e6;
+  --ll-honey: #f3c37f;
+  /* dusk: rose-600 is under 3:1 on lilac, so headline words use a deeper rose */
+  --ll-dusk-rose: #b0174f;
+  /* night: text on the indigo sky, and the warm light of lanterns */
+  --ll-night-ink: #fdf3f6;
+  --ll-night-ink-2: #d8cde6;
+  --ll-lantern: #ffd27a;
+  /* the dark ground at the bottom of ch5-night.webp, continued by the footer */
+  --ll-night-ground: #413f52;
+}
+
+.ll-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 1rem 2rem;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    transform 200ms var(--ease-out-strong),
+    background-color 200ms var(--ease-out-strong),
+    box-shadow 200ms var(--ease-out-strong);
+}
+.ll-btn:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+.ll-btn:focus-visible {
+  outline: 2px solid var(--ll-rose-600);
+  outline-offset: 3px;
+}
+.ll-btn-primary {
+  background: var(--ll-rose-600);
+  color: #fff;
+  box-shadow: var(--ll-shadow-cta);
+}
+.ll-btn-secondary {
+  background: var(--ll-paper);
+  color: var(--ll-ink-900);
+  box-shadow: var(--ll-shadow-sm);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ll-btn-primary:hover {
+    background: var(--ll-rose-500);
+    transform: translateY(-2px);
+  }
+  .ll-btn-secondary:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--ll-shadow-md);
+  }
+}
+
+.ll-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 9999px;
+  background: var(--ll-paper);
+  border: 1px solid var(--ll-rose-100);
+  box-shadow: var(--ll-shadow-sm);
+  color: var(--ll-rose-600);
+  font-size: 15px;
+  font-weight: 600;
+  font-style: italic;
+}
+
+/* ── Hero (components/HeroSection.tsx) ───────────────────────────────────── */
+/* The browser skips rendering the hero once it's scrolled far away, and the
+   scene pauses on that signal (contentvisibilityautostatechange). */
+.ll-hero {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 300vh;
+}
+
+/* The headline and the scroll cue fade on the hero's own scroll, on the
+   compositor. Browsers without scroll-driven animations get the same fade
+   from the scene's frame loop. "contain" is the stretch where the stage is
+   pinned, the same 0–1 progress the scene's story runs on. */
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+  .ll-hero {
+    view-timeline: --ll-hero block;
+  }
+  .ll-hero-copy {
+    animation: ll-hero-copy-out linear both;
+    animation-timeline: --ll-hero;
+    animation-range: contain 2% contain 12%;
+  }
+  .ll-hero-cue {
+    animation: ll-hero-cue-out linear both;
+    animation-timeline: --ll-hero;
+    animation-range: contain 0% contain 4%;
+  }
+  @keyframes ll-hero-copy-out {
+    from {
+      opacity: 1;
+      translate: 0 0;
+      visibility: visible;
+    }
+    to {
+      opacity: 0;
+      translate: 0 -60px;
+      visibility: hidden;
+    }
+  }
+  @keyframes ll-hero-cue-out {
+    to {
+      opacity: 0;
+    }
+  }
+  /* Less motion: the copy still has to clear the stage for the letter, so
+     it steps out instead of drifting up. */
+  @media (prefers-reduced-motion: reduce) {
+    .ll-hero-copy,
+    .ll-hero-cue {
+      animation-timing-function: steps(1, jump-end);
+    }
+    @keyframes ll-hero-copy-out {
+      to {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+  }
+}
+
+/* ── Chapter 2: "Tell us one small thing" (components/HowItWorks.tsx) ────── */
+/* Golden hour. On phones the section is the room's wall: it starts at the
+   hero's horizon (--ll-sky-bottom), so the meadow hands over without a seam,
+   and warms towards the painted window below. On desktop the painted room
+   (public/ch2-desk.webp) covers it. */
+.ll-ch2 {
+  background: linear-gradient(
+    to bottom,
+    var(--ll-sky-bottom) 0%,
+    var(--ll-golden-top) 30%,
+    #f6c4b2 100%
+  );
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1000px;
+}
+/* The room, anchored on the desk so the letter's spot is always in view.
+   The top fades in from the hero's horizon. */
+.ll-ch2-art {
+  background:
+    linear-gradient(to bottom, var(--ll-sky-bottom), rgb(253 239 242 / 0) 9rem),
+    url("/ch2-desk.webp") 50% 100% / cover no-repeat,
+    #f9a387;
+}
+/* Phones: the window and the desk (a crop of the same painting), with the
+   wood carried on below it in CSS so the letter has a desk to lie on, ending
+   at the desk's front edge. The top fades in from the wall. */
+@media (max-width: 1023.98px) {
+  .ll-ch2-scene {
+    --ll-desk: #ce6f56;
+    background:
+      linear-gradient(to top, #9b4e44 0 12px, transparent 12px),
+      linear-gradient(to bottom, transparent 92vw, rgb(110 50 40 / 0.18)),
+      url("/ch2-desk-m.webp") top / 100% auto no-repeat,
+      var(--ll-desk);
+    mask-image: linear-gradient(to bottom, transparent, #000 16vw);
+  }
+  .ll-ch2-scene > div {
+    /* the letter lands on the desk, below the window sill */
+    padding-top: 56vw;
+    padding-bottom: 3rem;
+  }
+}
+
+/* Phones: the interview question, as a note taped to the wall. */
+.ll-note-m {
+  position: relative;
+  z-index: 1;
+  padding: 1.1rem 1.25rem 1.25rem;
+  background: linear-gradient(170deg, #fffdf8, #fdf6ef);
+  border-radius: 6px;
+  box-shadow: var(--ll-shadow-md);
+  rotate: -1.5deg;
+}
+.ll-note-m::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 78px;
+  height: 20px;
+  translate: -50% 0;
+  rotate: 3deg;
+  background: rgb(247 163 192 / 0.5);
+  border-radius: 2px;
+}
+
+/* Phones: "Dear ___," is a field on the letter. It grows with the name
+   (field-sizing), and falls back to a fixed width where that's unsupported. */
+.ll-name-inline {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px dashed var(--ll-rose-300);
+  border-radius: 0;
+  padding: 0 2px;
+  field-sizing: content;
+  width: auto;
+  min-inline-size: 3ch;
+  max-inline-size: 100%;
+}
+.ll-name-inline::placeholder {
+  color: var(--ll-rose-300);
+}
+.ll-name-inline:focus-visible {
+  outline: none;
+  border-bottom-style: solid;
+  border-bottom-color: var(--ll-rose-600);
+}
+@supports not (field-sizing: content) {
+  .ll-name-inline {
+    width: 6.5ch;
+  }
+}
+
+/* Phones: the tones in a bar that stays at the bottom of the screen while
+   the letter is in view, so each tap is seen landing on the letter. */
+.ll-tone-bar {
+  position: sticky;
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  width: 100%;
+  max-width: 420px;
+  min-inline-size: 0;
+  margin: 1rem 0 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ll-paper);
+  box-shadow: 0 10px 30px rgb(74 50 56 / 0.28);
+}
+.ll-chip.ll-chip-compact {
+  justify-content: center;
+  gap: 0.3rem;
+  min-block-size: 44px;
+  padding: 0.4rem 0.25rem;
+  font-size: 14px;
+  background: var(--ll-blush-50);
+  box-shadow: none;
+}
+.ll-chip.ll-chip-compact:has(:checked) {
+  background: var(--ll-rose-600);
+  box-shadow: var(--ll-shadow-cta);
+}
+/* Keep focused things on the letter clear of the bar. */
+@media (max-width: 1023.98px) {
+  html:has(.ll-tone-bar) {
+    scroll-padding-bottom: 8rem;
+  }
+}
+/* Late sun through a window on the right: two long, soft shafts. */
+.ll-ch2-light {
+  background:
+    linear-gradient(118deg, transparent 52%, rgb(255 236 200 / 0.55) 60%, transparent 70%),
+    linear-gradient(118deg, transparent 66%, rgb(255 230 190 / 0.4) 72%, transparent 80%),
+    radial-gradient(ellipse 60% 50% at 85% 20%, rgb(255 226 180 / 0.45), transparent 70%);
+}
+/* The wall is a strong peach, where rose text drops to about 2.5:1 contrast.
+   A soft patch of light behind the heading keeps it readable. */
+.ll-wall-glow {
+  position: relative;
+  isolation: isolate;
+}
+@media (min-width: 1024px) {
+  .ll-wall-glow::before {
+    content: "";
+    position: absolute;
+    inset: -3rem -4rem -2.5rem -3rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(255 245 236 / 0.88) 55%, rgb(255 245 236 / 0));
+  }
+}
+/* The questions, on a sheet of paper lying on the desk. */
+.ll-card-sheet {
+  position: relative;
+  padding: 1.5rem 1.5rem 1.4rem;
+  background: linear-gradient(170deg, #fffdf8, #fdf6ef);
+  border-radius: 8px;
+  box-shadow: var(--ll-shadow-md), 0 2px 0 rgb(110 75 87 / 0.08);
+}
+@media (min-width: 1024px) {
+  .ll-card-sheet {
+    rotate: -0.8deg;
+  }
+}
+.ll-card-sheet::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 84px;
+  height: 22px;
+  translate: -50% 0;
+  rotate: 2deg;
+  background: rgb(247 163 192 / 0.5);
+  border-radius: 2px;
+}
+
+.ll-step-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ll-ink-900);
+}
+.ll-step-num {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: var(--ll-rose-100);
+  color: var(--ll-rose-600);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ll-input {
+  border-radius: 9999px;
+  padding: 0.85rem 1.4rem;
+  background: var(--ll-paper);
+  border: 1px solid var(--ll-rose-100);
+  box-shadow: var(--ll-shadow-sm);
+  color: var(--ll-ink-900);
+  font-size: 17px;
+  transition:
+    border-color 200ms var(--ease-out-strong),
+    box-shadow 200ms var(--ease-out-strong);
+}
+.ll-input::placeholder {
+  color: var(--ll-ink-500);
+}
+.ll-input:focus-visible {
+  outline: none;
+  border-color: var(--ll-rose-500);
+  box-shadow: 0 0 0 3px rgb(226 48 111 / 0.15);
+}
+
+/* Tone chips: a native radio inside each label, so arrow keys, focus and
+   screen readers behave like any radio group. */
+.ll-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 9999px;
+  background: var(--ll-paper);
+  box-shadow: var(--ll-shadow-sm);
+  color: var(--ll-ink-700);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 200ms var(--ease-out-strong),
+    color 200ms var(--ease-out-strong),
+    transform 200ms var(--ease-out-strong);
+}
+.ll-chip:has(:checked) {
+  background: var(--ll-rose-600);
+  color: #fff;
+  box-shadow: var(--ll-shadow-cta);
+}
+.ll-chip:has(:focus-visible) {
+  outline: 2px solid var(--ll-rose-600);
+  outline-offset: 3px;
+}
+.ll-chip:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ll-chip:not(:has(:checked)):hover {
+    background: var(--ll-rose-100);
+    color: var(--ll-rose-600);
+  }
+}
+
+/* The same ruled stationery as the hero's letter. */
+.ll-paper {
+  box-sizing: border-box;
+  padding: 36px 36px 32px;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, rgb(91 84 87 / 0.13) 31px 32px),
+    linear-gradient(170deg, #fffdf8 0%, #fdf6ef 100%);
+  background-position: 0 118px, 0 0;
+  color: var(--ll-ink-700);
+  box-shadow: var(--ll-shadow-md);
+  outline: 1px solid rgb(91 84 87 / 0.12);
+}
+@media (min-width: 768px) {
+  .ll-paper {
+    padding: 40px 42px 36px;
+    background-image:
+      repeating-linear-gradient(to bottom, transparent 0 33px, rgb(91 84 87 / 0.13) 33px 34px),
+      linear-gradient(170deg, #fffdf8 0%, #fdf6ef 100%);
+    background-position: 0 124px, 0 0;
+  }
+}
+
+/* Petals drifting down through the window light. */
+@keyframes ll-petal-drift {
+  from {
+    translate: 0 -10vh;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 6vw 50vh;
+    rotate: 200deg;
+  }
+  to {
+    translate: -2vw 110vh;
+    rotate: 400deg;
+  }
+}
+.ll-petal {
+  position: absolute;
+  top: -5%;
+  left: var(--ll-x);
+  background: var(--ll-rose-300);
+  border-radius: 80% 0 80% 0;
+  opacity: 0.7;
+  animation: ll-petal-drift var(--ll-duration) linear var(--ll-delay) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ll-ch2-petals {
+    display: none;
+  }
+}
+
+/* The two columns rise in as they scroll into view. Decorative, so browsers
+   without scroll-driven animations just show them. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes ll-rise {
+      from {
+        opacity: 0;
+        translate: 0 48px;
+      }
+    }
+    .ll-rise {
+      animation: ll-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 5% cover 35%;
+    }
+  }
+}
+
+/* ── Painted bands (components/chapters/ArtBand.tsx) ────────────────────── */
+/* A wide band of art (2400 × 1030, transparent sky) along a chapter's
+   bottom, fitted like the hero: left 46% pinned left, right 16% pinned right,
+   the middle 38% (meadow only) stretched or squeezed to fill. Height comes
+   from --ll-bh on the chapter. */
+.ll-band {
+  --ll-aw: calc(var(--ll-bh) * 2.3301);
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--ll-bh);
+  display: flex;
+  pointer-events: none;
+}
+.ll-band-l,
+.ll-band-r {
+  flex: 0 0 auto;
+  height: 100%;
+  background-image: var(--ll-band-src);
+  background-repeat: no-repeat;
+  background-size: var(--ll-aw) 100%;
+}
+.ll-band-l {
+  width: calc(var(--ll-aw) * 0.46);
+  background-position: 0 0;
+}
+.ll-band-r {
+  width: calc(var(--ll-aw) * 0.16);
+  background-position: 100% 0;
+}
+.ll-band-m {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.ll-band-m > i {
+  position: absolute;
+  inset: 0;
+  background-image: var(--ll-band-src);
+  background-repeat: no-repeat;
+  /* the art's middle 38% spans this piece exactly */
+  background-size: calc(100cqw / 0.38) 100%;
+  background-position: calc(100cqw * -0.46 / 0.38) 0;
+}
+
+/* ── Chapter 3: "How they'll open it" (components/OpeningScenes.tsx) ─────── */
+/* Sunset. Light at the top, where the heading sits (rose only works there at
+   headline size), coral through the middle, and a warm glow at the horizon
+   behind the painted meadow. */
+.ll-ch3 {
+  --ll-bh: 46vw;
+  background: linear-gradient(
+    to bottom,
+    #fde0d0 0%,
+    #fbcfbb 28%,
+    #f6b3a0 58%,
+    #f9c4ad 80%,
+    #fcd9c2 100%
+  );
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1200px;
+}
+@media (min-width: 1024px) {
+  .ll-ch3 {
+    /* scale the art to the screen's width, never stretching the meadow */
+    --ll-bh: max(42.9vw, 36svh);
+  }
+}
+/* the sun, just set behind the hills on the right */
+.ll-ch3-sun {
+  background:
+    radial-gradient(ellipse 45% 30% at 80% 82%, rgb(255 236 200 / 0.85), rgb(255 236 200 / 0) 70%),
+    radial-gradient(ellipse 30% 12% at 22% 30%, rgb(255 255 255 / 0.35), transparent 70%),
+    radial-gradient(ellipse 26% 9% at 70% 22%, rgb(255 255 255 / 0.3), transparent 70%);
+}
+/* leave the meadow showing below the window */
+.ll-ch3-content {
+  padding-bottom: calc(var(--ll-bh) * 0.3);
+}
+
+/* The scene picker (components/chapters/StampPicker.tsx). */
+
+/* Family tabs: a segmented control. */
+.ll-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+.ll-seg label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 40px;
+  padding: 0 0.95rem;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ll-ink-700);
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease-out-strong),
+    color 200ms var(--ease-out-strong),
+    box-shadow 200ms var(--ease-out-strong);
+}
+.ll-seg small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.6;
+}
+.ll-seg label:has(:checked) {
+  background: var(--ll-paper);
+  color: var(--ll-rose-600);
+  box-shadow: var(--ll-shadow-sm);
+}
+.ll-seg label:has(:focus-visible) {
+  outline: 2px solid var(--ll-rose-600);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .ll-seg label {
+    min-block-size: 44px;
+  }
+}
+
+/* The stamps: one row that scrolls sideways, centred when it fits, with
+   fades only at the edges that have more beyond them. */
+@property --ll-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ll-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.ll-stamps {
+  --ll-fade-size: 3rem;
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 3rem;
+  scrollbar-width: none;
+  /* room for the lift, the tilt and the shadows */
+  padding: 20px 28px 26px;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to right, black, transparent) 0 0 / var(--ll-fade-start) 100% no-repeat no-clip,
+    linear-gradient(to right, transparent, black) 100% 0 / var(--ll-fade-end) 100% no-repeat no-clip;
+}
+.ll-stamps::-webkit-scrollbar {
+  display: none;
+}
+/* centred when they all fit, still scrollable from the start when they don't */
+.ll-stamps > :first-child {
+  margin-left: auto;
+}
+.ll-stamps > :last-child {
+  margin-right: auto;
+}
+/* fallback for the fades: StampPicker sets these from the scroll position */
+.ll-stamps.ll-more-start {
+  --ll-fade-start: var(--ll-fade-size);
+}
+.ll-stamps.ll-more-end {
+  --ll-fade-end: var(--ll-fade-size);
+}
+@supports (animation-timeline: scroll()) {
+  .ll-stamps {
+    animation:
+      ll-reveal-fade-start linear both,
+      ll-hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--ll-fade-size),
+      calc(100% - var(--ll-fade-size)) 100%;
+  }
+}
+@keyframes ll-reveal-fade-start {
+  to {
+    --ll-fade-start: var(--ll-fade-size);
+  }
+}
+@keyframes ll-hide-fade-end {
+  from {
+    --ll-fade-end: var(--ll-fade-size);
+  }
+}
+
+/* One stamp: perforated paper, a picture, the scene's name. Laid down at a
+   slight tilt; the chosen one straightens and lifts. */
+.ll-stamp {
+  flex: none;
+  scroll-snap-align: center;
+  cursor: pointer;
+  border-radius: 6px;
+  rotate: var(--ll-tilt, 0deg);
+  filter: drop-shadow(0 6px 10px rgb(120 50 40 / 0.22));
+  transition:
+    rotate 300ms var(--ease-out-strong),
+    translate 300ms var(--ease-out-strong),
+    filter 300ms var(--ease-out-strong);
+}
+.ll-stamp:has(:checked) {
+  rotate: 0deg;
+  translate: 0 -8px;
+  filter: drop-shadow(0 14px 18px rgb(226 48 111 / 0.35));
+}
+.ll-stamp:has(:focus-visible) {
+  outline: 3px solid var(--ll-rose-600);
+  outline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ll-stamp:not(:has(:checked)):hover {
+    rotate: 0deg;
+    translate: 0 -4px;
+  }
+}
+.ll-stamp-face {
+  --ll-hole: 4px;
+  display: flex;
+  flex-direction: column;
+  width: 124px;
+  padding: 11px 11px 9px;
+  background: #fffaf3;
+  /* the perforated edge: a solid middle, plus half-holes cut along every side */
+  mask:
+    linear-gradient(#000 0 0) center / calc(100% - 2 * var(--ll-hole) - 2px) calc(100% - 2 * var(--ll-hole) - 2px)
+      no-repeat,
+    radial-gradient(circle, #0000 var(--ll-hole), #000 calc(var(--ll-hole) + 0.5px)) -5px -5px / 10px 10px round;
+}
+.ll-stamp-pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 92px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+.ll-stamp-tag {
+  position: absolute;
+  top: 6px;
+  left: 7px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ll-stamp-name {
+  display: grid;
+  place-items: center;
+  min-height: 2.5em;
+  margin-top: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ll-ink-900);
+  transition: color 200ms var(--ease-out-strong);
+}
+.ll-stamp:has(:checked) .ll-stamp-name {
+  color: var(--ll-rose-600);
+}
+/* the chosen stamp gets a little heart postmark */
+.ll-stamp:has(:checked) .ll-stamp-pic::after {
+  content: "♥";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--ll-rose-600);
+  color: #fff;
+  font-size: 12px;
+  box-shadow: 0 2px 6px rgb(226 48 111 / 0.4);
+}
+
+/* Arrows for mouse users, only where there's more to see. */
+.ll-stamps-arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: var(--ll-paper);
+  color: var(--ll-ink-900);
+  box-shadow: var(--ll-shadow-md);
+  transition: transform 200ms var(--ease-out-strong);
+}
+.ll-stamps-arrow:active {
+  transform: scale(0.94);
+}
+.ll-stamps-arrow:focus-visible {
+  outline: 2px solid var(--ll-rose-600);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ll-stamps-arrow[data-show] {
+    display: grid;
+  }
+}
+
+/* The window the scene plays in: a polaroid. Paper around the picture, and
+   a wider strip of paper underneath that holds all the controls, so nothing
+   is ever drawn over a scene. */
+.ll-frame {
+  padding: 10px 10px 0;
+  border-radius: 22px;
+  background: #fffaf3;
+  box-shadow:
+    0 30px 60px -20px rgb(120 50 40 / 0.45),
+    0 10px 24px rgb(226 48 111 / 0.12);
+}
+.ll-frame-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  min-height: 72px;
+  padding: 0.7rem 0.4rem 0.8rem;
+}
+.ll-frame-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--ll-blush-50);
+  color: var(--ll-ink-700);
+  box-shadow: inset 0 0 0 1px rgb(91 84 87 / 0.12);
+  transition:
+    background-color 200ms var(--ease-out-strong),
+    transform 200ms var(--ease-out-strong);
+}
+.ll-frame-btn:active {
+  transform: scale(0.95);
+}
+.ll-frame-btn:focus-visible {
+  outline: 2px solid var(--ll-rose-600);
+  outline-offset: 2px;
+}
+.ll-frame-btn[aria-pressed="true"] {
+  background: var(--ll-rose-100);
+  color: var(--ll-rose-600);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ll-frame-btn:hover {
+    background: var(--ll-rose-100);
+  }
+}
+
+/* Small inline links, on light and night backgrounds. */
+.ll-text-link {
+  font-weight: 600;
+  color: var(--ll-ink-900);
+  text-decoration: underline;
+  text-decoration-color: var(--ll-rose-600);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  border-radius: 2px;
+  transition: text-decoration-thickness 150ms;
+}
+.ll-text-link:hover {
+  text-decoration-thickness: 3px;
+}
+.ll-text-link:focus-visible {
+  outline: 2px solid var(--ll-rose-600);
+  outline-offset: 3px;
+}
+.ll-text-link-night {
+  color: var(--ll-night-ink);
+  text-decoration-color: var(--ll-lantern);
+}
+.ll-text-link-night:focus-visible {
+  outline-color: var(--ll-lantern);
+}
+
+/* ── Chapter 4: "The next reason to write" (components/NextOccasions.tsx) ── */
+/* Dusk. Pale mauve where the heading sits, lilac behind the clothesline, and
+   the last pink of the sunset on the horizon. Positions in the painting are
+   in art pixels; --u is one art pixel at the band's current size. */
+.ll-ch4 {
+  --ll-bh: 56vw;
+  --u: calc(var(--ll-bh) / 1030);
+  background: linear-gradient(
+    to bottom,
+    #f2dfe7 0%,
+    #e2cfe3 26%,
+    #c9b6da 52%,
+    #b5a1cd 70%,
+    #d8b6cf 88%,
+    #f1c3cc 100%
+  );
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1000px;
+}
+@media (min-width: 1024px) {
+  .ll-ch4 {
+    --ll-bh: max(42.9vw, 36svh);
+  }
+}
+.ll-ch4-glow {
+  background:
+    radial-gradient(ellipse 40% 22% at 86% 94%, rgb(255 214 196 / 0.7), transparent 70%),
+    radial-gradient(ellipse 30% 10% at 20% 34%, rgb(255 255 255 / 0.28), transparent 70%);
+}
+/* leave room for the line and the envelopes under the heading */
+.ll-ch4-content {
+  padding-bottom: calc(var(--u) * 585 + 4rem);
+}
+.ll-next-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
+  font-size: 15px;
+  color: var(--ll-ink-900);
+}
+
+/* The clothesline: from the left hook (250, 445) to the right hook
+   (2148, 445), sagging 5% of its length in the middle. The envelopes sit on
+   the same curve: y = 20·t·(1 − t) cqw, which is the SVG's quadratic. */
+.ll-line {
+  position: absolute;
+  left: calc(var(--u) * 250);
+  right: calc(var(--u) * 252);
+  bottom: calc(var(--u) * 585);
+  height: 0;
+  container-type: inline-size;
+}
+.ll-line-cord {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 10cqw;
+  overflow: visible;
+}
+.ll-line-cord path {
+  fill: none;
+  stroke: #6f5363;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.ll-line-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ll-peg {
+  --t: var(--t-base);
+  position: absolute;
+  left: calc(var(--t) * 100%);
+  top: calc(var(--t) * (1 - var(--t)) * 20cqw);
+  width: 40cqw;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  /* follow the slope of the line a little */
+  rotate: calc((1 - 2 * var(--t)) * 4deg);
+}
+.ll-peg[data-from="sm"],
+.ll-peg[data-from="lg"] {
+  display: none;
+}
+@media (min-width: 640px) {
+  .ll-peg {
+    --t: var(--t-sm);
+    width: 27cqw;
+  }
+  .ll-peg[data-from="sm"] {
+    display: block;
+  }
+}
+@media (min-width: 1024px) {
+  .ll-peg {
+    --t: var(--t-lg);
+    width: min(17cqw, 210px);
+  }
+  .ll-peg[data-from="lg"] {
+    display: block;
+  }
+}
+/* a wooden clothes peg */
+.ll-pin {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: -9px;
+  width: 9px;
+  height: 25px;
+  translate: -50% 0;
+  border-radius: 2px 2px 3px 3px;
+  background: linear-gradient(to right, #b88762, #d6a982 45%, #a97856);
+  box-shadow: 0 2px 3px rgb(60 30 50 / 0.35);
+}
+.ll-pin::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 9px;
+  height: 3px;
+  border-radius: 1px;
+  background: #8d8a96;
+}
+
+/* One envelope. Its contents scale with its own width (cqw). */
+.ll-env-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 1.3;
+  margin-top: 4px;
+  padding: 0 9% 9%;
+  border-radius: 4px;
+  background: #fffaf3;
+  color: var(--ll-ink-900);
+  box-shadow:
+    0 16px 22px -12px rgb(60 30 70 / 0.55),
+    0 2px 4px rgb(60 30 70 / 0.15);
+  container-type: inline-size;
+  transform-origin: 50% -8px;
+  transition:
+    translate 250ms var(--ease-out-strong),
+    box-shadow 250ms var(--ease-out-strong);
+}
+@media (min-width: 640px) {
+  .ll-env-card {
+    aspect-ratio: 1.45;
+  }
+}
+/* the creases of the flap */
+.ll-env-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+        to top right,
+        transparent calc(50% - 0.7px),
+        rgb(122 90 102 / 0.2) 50%,
+        transparent calc(50% + 0.7px)
+      )
+      left top / 50.5% 58% no-repeat,
+    linear-gradient(
+        to top left,
+        transparent calc(50% - 0.7px),
+        rgb(122 90 102 / 0.2) 50%,
+        transparent calc(50% + 0.7px)
+      )
+      right top / 50.5% 58% no-repeat;
+}
+.ll-env-card[data-next] {
+  box-shadow:
+    0 0 0 2px rgb(176 23 79 / 0.55),
+    0 16px 22px -12px rgb(60 30 70 / 0.55),
+    0 0 28px rgb(255 220 235 / 0.7);
+}
+.ll-env-card:focus-visible {
+  outline: 3px solid var(--ll-dusk-rose);
+  outline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ll-env-card:hover {
+    translate: 0 -5px;
+  }
+}
+.ll-env-card-stamp {
+  position: absolute;
+  top: 8%;
+  right: 7%;
+  display: grid;
+  place-items: center;
+  width: 21cqw;
+  aspect-ratio: 0.85;
+  border-radius: 2px;
+  background: var(--ll-rose-100);
+  font-size: 11cqw;
+  line-height: 1;
+  outline: 1.5px dashed rgb(226 48 111 / 0.4);
+  outline-offset: -3px;
+  rotate: 4deg;
+}
+/* the postmark carries the countdown (sm and up) */
+.ll-env-card-mark {
+  position: absolute;
+  top: 8%;
+  left: 8%;
+  display: none;
+  place-content: center;
+  width: 31cqw;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  border: 1.5px solid rgb(176 23 79 / 0.55);
+  color: var(--ll-dusk-rose);
+  line-height: 1;
+  text-align: center;
+  rotate: -12deg;
+}
+.ll-env-card-mark small {
+  font-size: max(8px, 6.5cqw);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.ll-env-card-mark b {
+  font-size: max(13px, 12cqw);
+  font-weight: 700;
+}
+.ll-env-card-mark b:only-child {
+  font-size: max(9px, 6.5cqw);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.ll-env-card-name {
+  position: relative;
+  font-family: "lucy", var(--font-dancing), cursive;
+  font-size: max(17px, 12cqw);
+  line-height: 1.05;
+}
+.ll-env-card-date {
+  position: relative;
+  margin-top: 0.2em;
+  font-size: max(12px, 7cqw);
+  font-weight: 600;
+  color: var(--ll-ink-700);
+}
+@media (min-width: 640px) {
+  .ll-env-card-mark {
+    display: grid;
+  }
+  /* the postmark says it now; keep the words for screen readers */
+  .ll-env-card-days {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* a little wind */
+  .ll-env-card {
+    animation: ll-sway 5.5s ease-in-out var(--ll-sway-delay, 0s) infinite alternate;
+  }
+  /* pegged up one by one as the line scrolls into view */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .ll-peg {
+      animation: ll-peg-in linear backwards;
+      animation-timeline: view();
+      animation-range: cover calc(4% + var(--n, 0) * 4%) cover calc(24% + var(--n, 0) * 4%);
+    }
+  }
+}
+@keyframes ll-sway {
+  from {
+    rotate: -2deg;
+  }
+  to {
+    rotate: 2deg;
+  }
+}
+@keyframes ll-peg-in {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+
+/* ── Chapter 5: "Your turn" (components/YourTurn.tsx) ──────────────────── */
+/* Night. The sky from ART-BRIEFS (#2B2748 → #4D4170), a moon at the upper
+   left where the painting's light comes from, stars, and paper lanterns. */
+.ll-ch5 {
+  --ll-bh: 56vw;
+  --u: calc(var(--ll-bh) / 1030);
+  background: linear-gradient(
+    to bottom,
+    #211c3c 0%,
+    #2b2748 30%,
+    #372f5c 60%,
+    #4d4170 88%,
+    #4a3f6a 100%
+  );
+  color: var(--ll-night-ink);
+}
+@media (min-width: 1024px) {
+  .ll-ch5 {
+    --ll-bh: max(42.9vw, 36svh);
+  }
+}
+.ll-ch5-moon {
+  --m: 12% 5%;
+  background:
+    radial-gradient(circle at var(--m), rgb(255 246 230) 0 18px, rgb(255 240 220 / 0.2) 20px, transparent 110px),
+    radial-gradient(ellipse 70% 40% at var(--m), rgb(200 185 240 / 0.16), transparent 70%);
+}
+@media (min-width: 1024px) {
+  .ll-ch5-moon {
+    --m: 12% 11%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ll-twinkle {
+    animation: ll-twinkle 3.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes ll-twinkle {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The canopy reaches the very top of the painting across its left 45%, and
+   the mailbox stands in the right 12% from 58% down.
+   Phones and tablets: everything sits above the painting.
+   Desktop: the painting is most of the screen's height, so the words move
+   into the open sky between the canopy (ends at art x 1080) and the mailbox
+   (starts at art x 2120), and end before the mailbox's top. */
+.ll-ch5-content {
+  padding-bottom: calc(var(--ll-bh) + 1.5rem);
+}
+@media (min-width: 1024px) {
+  .ll-ch5-content {
+    margin-left: calc(var(--u) * 1110);
+    margin-right: calc(var(--u) * 300);
+    /* the column is already left of the mailbox, so it can come down to
+       just above the hills */
+    padding-bottom: calc(var(--ll-bh) * 0.2);
+  }
+}
+
+/* Paper lanterns: a few drift up all the time, and a flock is released
+   when a letter is posted. */
+.ll-lantern {
+  position: absolute;
+  left: var(--x);
+  bottom: calc(var(--u) * 240);
+  width: calc(16px * var(--s));
+  height: calc(21px * var(--s));
+  border-radius: 42% 42% 32% 32% / 36% 36% 30% 30%;
+  background: radial-gradient(ellipse at 50% 62%, #fff3c4 0%, #ffd27a 45%, #ef965a 100%);
+  box-shadow:
+    0 0 calc(14px * var(--s)) calc(4px * var(--s)) rgb(255 196 110 / 0.45),
+    0 0 calc(44px * var(--s)) calc(12px * var(--s)) rgb(255 170 90 / 0.16);
+  opacity: 0;
+}
+.ll-lantern::before {
+  content: "";
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: -2px;
+  height: 3px;
+  border-radius: 2px;
+  background: #8a4a3a;
+}
+.ll-lantern-rise {
+  animation: ll-lantern-rise var(--dur) cubic-bezier(0.3, 0.1, 0.5, 1) var(--delay) forwards;
+}
+.ll-lantern-drift {
+  --s: 0.6;
+  animation: ll-lantern-rise calc(var(--dur) * 2.6) linear calc(var(--delay) * -9) infinite;
+}
+.ll-lantern-rest {
+  bottom: auto;
+  top: var(--rest);
+  opacity: 1;
+}
+@keyframes ll-lantern-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.7);
+  }
+  8% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -1300px) scale(0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ll-lantern-drift {
+    display: none;
+  }
+}
+
+/* Living bits of the painting. All positions in art pixels × --u: the tree
+   is in the band's left piece (pinned left), the mailbox in its right piece
+   (pinned right). */
+.ll-bulb {
+  position: absolute;
+  left: calc(var(--u) * var(--bx));
+  bottom: calc(var(--u) * (1030 - var(--by)));
+  width: calc(var(--u) * 52);
+  aspect-ratio: 1;
+  translate: -50% 50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 228 150 / 0.8), rgb(255 200 110 / 0) 65%);
+  mix-blend-mode: screen;
+}
+.ll-post-glow {
+  position: absolute;
+  right: calc(var(--u) * 239);
+  bottom: calc(var(--u) * 227);
+  width: calc(var(--u) * 190);
+  aspect-ratio: 1;
+  translate: 50% 50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 214 140 / 0.55), rgb(255 190 110 / 0) 65%);
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  transition:
+    opacity 600ms ease,
+    scale 600ms ease;
+}
+.ll-post-glow[data-lit] {
+  opacity: 1;
+  scale: 1.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ll-bulb {
+    animation: ll-bulb 2.4s ease-in-out calc(var(--i) * -0.37s) infinite alternate;
+  }
+}
+@keyframes ll-bulb {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The mailbox door (x 2135–2220, y 623–735), cut out of the art so it can
+   swing open on its bottom hinge, with the dark inside of the box behind it. */
+.ll-mail-hole,
+.ll-mail-door {
+  position: absolute;
+  right: calc(var(--u) * 180);
+  bottom: calc(var(--u) * 295);
+  width: calc(var(--u) * 85);
+  height: calc(var(--u) * 112);
+  border-radius: 48% 48% 8% 8% / 34% 34% 6% 6%;
+}
+.ll-mail-hole {
+  background: radial-gradient(ellipse at 50% 70%, #3a2633, #1b1320);
+}
+.ll-mail-door {
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  transform: perspective(calc(var(--u) * 900)) rotateX(0deg);
+  transition: transform 420ms cubic-bezier(0.3, 0.7, 0.3, 1.1);
+}
+.ll-mail-door[data-open] {
+  transform: perspective(calc(var(--u) * 900)) rotateX(-115deg);
+}
+.ll-mail-door > i,
+.ll-mail-door::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  backface-visibility: hidden;
+}
+.ll-mail-door > i,
+.ll-mail-flag,
+.ll-mail-patch {
+  background-image: url("/ch5-night.webp");
+  background-size: calc(var(--u) * 2400) calc(var(--u) * 1030);
+}
+.ll-mail-door > i {
+  background-position: calc(var(--u) * -2135) calc(var(--u) * -623);
+}
+.ll-mail-door::after {
+  content: "";
+  background: linear-gradient(#9a7782, #7a5c67);
+  transform: rotateX(180deg);
+}
+/* The flag (pivot at 2247, 696). The patch is a piece of the box's side from
+   just above, laid over the painted flag, so the cut-out flag can lift off it. */
+.ll-mail-flag,
+.ll-mail-patch {
+  position: absolute;
+  right: calc(var(--u) * 94);
+  bottom: calc(var(--u) * 320);
+  width: calc(var(--u) * 73);
+  height: calc(var(--u) * 27);
+}
+.ll-mail-patch {
+  background-position: calc(var(--u) * -2233) calc(var(--u) * -655);
+}
+.ll-mail-flag {
+  background-position: calc(var(--u) * -2233) calc(var(--u) * -683);
+  clip-path: inset(calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 3) 0 round calc(var(--u) * 11));
+  transform-origin: calc(var(--u) * 14) calc(var(--u) * 13);
+  transition: rotate 650ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ll-mail-flag[data-up] {
+  rotate: -90deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ll-mail-door,
+  .ll-mail-flag {
+    transition: none;
+  }
+}
+
+/* The envelope the visitor addresses. */
+.ll-post-env {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.55;
+  border-radius: 6px;
+  background: #fffaf3;
+  box-shadow:
+    0 30px 60px -20px rgb(10 5 30 / 0.75),
+    0 0 70px rgb(255 210 140 / 0.12);
+  container-type: inline-size;
+  transition: opacity 120ms linear;
+}
+.ll-post-env[data-hide] {
+  opacity: 0;
+}
+.ll-post-env::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 34%;
+  bottom: 6%;
+  border-bottom: 1.5px solid rgb(91 84 87 / 0.18);
+}
+.ll-post-env-flap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 54%;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(#f5e8d8, #efdfcb);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.ll-post-env-stamp {
+  position: absolute;
+  z-index: 1;
+  top: 7%;
+  right: 5%;
+  display: grid;
+  place-items: center;
+  width: 14cqw;
+  aspect-ratio: 0.82;
+  border-radius: 2px;
+  background: var(--ll-rose-100);
+  color: var(--ll-rose-600);
+  font-size: 7cqw;
+  outline: 2px dashed rgb(226 48 111 / 0.35);
+  outline-offset: -5px;
+  rotate: 4deg;
+}
+.ll-post-env-seal {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 54%;
+  width: 15cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f0608f, #b3164f 70%);
+  box-shadow:
+    0 3px 8px rgb(120 10 50 / 0.45),
+    inset 0 0 0 3px rgb(255 255 255 / 0.12);
+  opacity: 0;
+  scale: 1.8;
+  transition:
+    opacity 180ms linear,
+    scale 380ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.ll-post-env-seal::after {
+  content: "♥";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgb(255 230 238 / 0.9);
+  font-size: 7cqw;
+}
+[data-phase="sealing"] .ll-post-env-seal,
+[data-phase="flying"] .ll-post-env-seal {
+  opacity: 1;
+  scale: 1;
+}
+.ll-post-env-to {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 17%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-bottom: 2px;
+  border-bottom: 1.5px solid rgb(91 84 87 / 0.35);
+  color: var(--ll-ink-700);
+  font-size: max(24px, 7.5cqw);
+  cursor: text;
+}
+.ll-post-env-to input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: inherit;
+  color: var(--ll-ink-900);
+}
+.ll-post-env-to input::placeholder {
+  color: var(--ll-ink-500);
+}
+.ll-post-env-to:has(:focus-visible) {
+  border-bottom-color: var(--ll-rose-600);
+  box-shadow: 0 1.5px 0 var(--ll-rose-600);
+}
+.ll-ch5 .ll-btn:focus-visible {
+  outline-color: var(--ll-lantern);
+}
+.ll-btn:disabled {
+  cursor: default;
+}
+.ll-btn-night {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--ll-night-ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ll-btn-night:hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+}
+/* keeps its height when the envelope is swapped for the "posted" note, with
+   the note centred in it */
+.ll-post-area {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(min(100vw - 2rem, 460px) / 1.55 + 5.5rem);
+}
+
+/* The envelope in flight (moved by the Web Animations API). */
+.ll-flyer {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  width: 160px;
+  height: 104px;
+  border-radius: 4px;
+  background: #fffaf3;
+  box-shadow: 0 14px 30px rgb(10 5 30 / 0.5);
+  opacity: 0;
+  pointer-events: none;
+}
+.ll-flyer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 54%;
+  background: linear-gradient(#f5e8d8, #efdfcb);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.ll-flyer-seal {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f0608f, #b3164f 70%);
+  color: rgb(255 230 238 / 0.9);
+  font-size: 12px;
+}
+
+.ll-support-line {
+  color: var(--ll-night-ink-2);
+}
+
+/* The support QR, in a native dialog. */
+.ll-support {
+  width: min(92vw, 340px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: #fffaf3;
+  color: var(--ll-ink-900);
+  box-shadow: 0 30px 80px rgb(10 5 30 / 0.5);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.25s;
+  transition-timing-function: var(--ease-out-strong);
+  transition-behavior: allow-discrete;
+}
+.ll-support[open] {
+  opacity: 1;
+}
+@starting-style {
+  .ll-support[open] {
+    opacity: 0;
+  }
+}
+.ll-support::backdrop {
+  background-color: rgb(20 14 40 / 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.25s;
+  transition-behavior: allow-discrete;
+}
+.ll-support[open]::backdrop {
+  background-color: rgb(20 14 40 / 0.6);
+}
+@starting-style {
+  .ll-support[open]::backdrop {
+    background-color: rgb(20 14 40 / 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ll-support {
+    transform: translateY(12px) scale(0.97);
+  }
+  .ll-support[open] {
+    transform: none;
+  }
+  @starting-style {
+    .ll-support[open] {
+      transform: translateY(12px) scale(0.97);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ll-support,
+  .ll-support::backdrop {
+    transition-duration: 0.1s;
+  }
+}
+.ll-support-body {
+  position: relative;
+  padding: 28px 24px 24px;
+  text-align: center;
+}
+
+/* The landing page's footer, on the night meadow's dark ground. */
+.ll-footer-night {
+  background: var(--ll-night-ground);
+  color: var(--ll-night-ink);
+}
+.ll-footer-night .ll-footer-brand,
+.ll-footer-night .ll-footer-head {
+  color: var(--ll-night-ink);
+}
+.ll-footer-night .ll-footer-accent {
+  color: var(--ll-rose-300);
+}
+.ll-footer-night .ll-footer-muted {
+  color: rgb(253 243 246 / 0.72);
+}
+.ll-footer-night .ll-footer-links {
+  color: rgb(253 243 246 / 0.8);
+}
+.ll-footer-night .ll-footer-links a:hover {
+  color: var(--ll-rose-300);
+}
+.ll-footer-night .ll-footer-rule {
+  border-color: rgb(255 255 255 / 0.12);
+}
+.ll-footer-night .ll-footer-social {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--ll-rose-300);
+}
+.ll-footer-night .ll-footer-social:hover {
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
 }

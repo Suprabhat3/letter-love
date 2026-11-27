@@ -2,24 +2,17 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { useAnimate } from "motion/react";
-import { Diya, PaperBackground } from "./DiwaliLetter";
+import type { LetterSkin } from "./letterSkin";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
 const EASE_OUT_SOFT = [0.16, 1, 0.3, 1] as const;
 
-/** Envelope colours: deep sindoor red with gold foil. */
-const RED_HI = "#9b2335";
-const RED = "#6e1626";
-const RED_LO = "#3d0a14";
-const GOLD = "#e0b44c";
-
 /** Seal diameter, as a fraction of the envelope's width. */
 const SEAL = 0.17;
 
-const DOTS =`radial-gradient(circle, rgba(224,180,76,0.38) 1.1px, transparent 1.6px) 0 0 / 13px 13px`;
-
 export interface LetterCeremonyProps {
+  skin: LetterSkin;
   /** The real letter's measured box — the sheet folded here is exactly that size. */
   width: number;
   height: number;
@@ -38,7 +31,8 @@ export interface LetterCeremonyProps {
  *
  * One motion timeline with absolute offsets; transforms and opacity only.
  */
-export default function LetterCeremony({ width: W, height: H, to, onDone }: LetterCeremonyProps) {
+export default function LetterCeremony({ skin, width: W, height: H, to, onDone }: LetterCeremonyProps) {
+  const { Paper, SealMark, CoverMark, envelope: env, radius: R } = skin;
   const [scope, animate] = useAnimate();
   const done = useRef(onDone);
   useEffect(() => {
@@ -107,7 +101,7 @@ export default function LetterCeremony({ width: W, height: H, to, onDone }: Lett
 
   const slice = (k: number) => (
     <div className="absolute left-0" style={{ top: -k * h, width: W, height: H }}>
-      <PaperBackground />
+      <Paper />
     </div>
   );
 
@@ -125,14 +119,15 @@ export default function LetterCeremony({ width: W, height: H, to, onDone }: Lett
         {/* Envelope back, and the lining seen once the flap lifts. */}
         <div
           data-env
-          className="absolute left-0 rounded-[14px]"
+          className="absolute left-0"
           style={{
             top: TOP,
             width: EW,
             height: EH,
             zIndex: 1,
-            background: `${DOTS}, linear-gradient(180deg, ${RED_LO}, #57101e)`,
-            boxShadow: "0 30px 60px -18px rgba(0,0,0,0.8), 0 0 120px -20px rgba(251,191,36,0.35)",
+            borderRadius: R,
+            background: env.back,
+            boxShadow: env.shadow,
           }}
         />
 
@@ -152,32 +147,32 @@ export default function LetterCeremony({ width: W, height: H, to, onDone }: Lett
             perspective: 2200,
           }}
         >
-          <div style={{ ...panel, top: 0 }} className="rounded-t-[14px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]">
-            <div className={`${face} rounded-t-[14px]`}>{slice(0)}</div>
+          <div style={{ ...panel, top: 0, borderRadius: `${R}px ${R}px 0 0` }} className="shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]">
+            <div className={face} style={{ borderRadius: `${R}px ${R}px 0 0` }}>{slice(0)}</div>
           </div>
 
           <div data-p1 style={{ ...panel, top: h, transform: "translateZ(1px) rotateX(180deg)" }}>
             <div className={face}>
               {slice(1)}
-              <div data-p1-shade className="absolute inset-0 bg-linear-to-b from-[#5a3410]/60 to-transparent" style={{ opacity: 0.55 }} />
+              <div data-p1-shade className={`absolute inset-0 bg-linear-to-b ${env.shade} to-transparent`} style={{ opacity: 0.55 }} />
             </div>
             <div className={face} style={{ transform: "rotateX(180deg)" }}>
-              <PaperBackground back />
+              <Paper back />
             </div>
 
             <div data-p2 style={{ ...panel, top: h, transform: "translateZ(-1px) rotateX(-180deg)" }}>
-              <div className={`${face} rounded-b-[14px]`}>
+              <div className={face} style={{ borderRadius: `0 0 ${R}px ${R}px` }}>
                 {slice(2)}
-                <div data-p2-shade className="absolute inset-0 bg-linear-to-b from-[#5a3410]/60 to-transparent" style={{ opacity: 0.55 }} />
-                <div data-cover className="absolute inset-0 flex flex-col items-center justify-center gap-1" style={{ backgroundImage: "linear-gradient(180deg, #f6e7c6, #ecd6a6)" }}>
-                  <Diya size={34} />
-                  <p className="font-handwriting text-3xl" style={{ color: "#8a2a12" }}>
+                <div data-p2-shade className={`absolute inset-0 bg-linear-to-b ${env.shade} to-transparent`} style={{ opacity: 0.55 }} />
+                <div data-cover className="absolute inset-0 flex flex-col items-center justify-center gap-1" style={{ backgroundImage: env.cover }}>
+                  <CoverMark size={34} />
+                  <p className="font-handwriting text-3xl" style={{ color: env.coverInk }}>
                     {to ? `For ${to}` : "For you"}
                   </p>
                 </div>
               </div>
-              <div className={`${face} rounded-b-[14px]`} style={{ transform: "rotateX(180deg)" }}>
-                <PaperBackground back />
+              <div className={face} style={{ transform: "rotateX(180deg)", borderRadius: `0 0 ${R}px ${R}px` }}>
+                <Paper back />
               </div>
             </div>
           </div>
@@ -186,17 +181,18 @@ export default function LetterCeremony({ width: W, height: H, to, onDone }: Lett
         {/* Front pocket. */}
         <div data-env className="absolute left-0" style={{ top: TOP, width: EW, height: EH, zIndex: 3 }}>
           <div
-            className="absolute inset-0 rounded-[14px]"
+            className="absolute inset-0"
             style={{
+              borderRadius: R,
               clipPath: "polygon(0 30%, 50% 66%, 100% 30%, 100% 100%, 0 100%)",
-              background: `linear-gradient(180deg, ${RED} 0%, #561020 100%)`,
+              background: env.pocket,
             }}
           />
           <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">
-            <polyline points="0,30 50,66 100,30" stroke={GOLD} strokeWidth="1.2" vectorEffect="non-scaling-stroke" strokeOpacity=".8" />
-            <rect x="2.2" y="3.4" width="95.6" height="93.2" rx="2" stroke={GOLD} strokeOpacity=".45" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <polyline points="0,30 50,66 100,30" stroke={env.line} strokeWidth="1.2" vectorEffect="non-scaling-stroke" strokeOpacity=".8" />
+            <rect x="2.2" y="3.4" width="95.6" height="93.2" rx="2" stroke={env.line} strokeOpacity=".45" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           </svg>
-          <p className="absolute inset-x-0 bottom-[9%] text-center font-handwriting text-2xl sm:text-3xl" style={{ color: GOLD, textShadow: "0 0 18px rgba(224,180,76,0.45)" }}>
+          <p className="absolute inset-x-0 bottom-[9%] text-center font-handwriting text-2xl sm:text-3xl" style={env.label}>
             {to ? `For ${to}` : "For you"}
           </p>
         </div>
@@ -216,16 +212,16 @@ export default function LetterCeremony({ width: W, height: H, to, onDone }: Lett
         >
           <div
             className="absolute inset-0 backface-hidden"
-            style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)", background: `linear-gradient(180deg, ${RED_HI}, ${RED})` }}
+            style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)", background: env.flap }}
           >
             <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">
-              <polyline points="0,0 50,100 100,0" stroke={GOLD} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-              <polyline points="8,0 50,86 92,0" stroke={GOLD} strokeOpacity=".4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              <polyline points="0,0 50,100 100,0" stroke={env.line} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+              <polyline points="8,0 50,86 92,0" stroke={env.line} strokeOpacity=".4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
             </svg>
           </div>
           <div
             className="absolute inset-0 backface-hidden"
-            style={{ transform: "rotateX(180deg)", clipPath: "polygon(50% 0, 100% 100%, 0 100%)", background: `${DOTS}, linear-gradient(0deg, #4a0d19, ${RED_LO})` }}
+            style={{ transform: "rotateX(180deg)", clipPath: "polygon(50% 0, 100% 100%, 0 100%)", background: env.lining }}
           />
         </div>
         </div>
@@ -237,16 +233,13 @@ export default function LetterCeremony({ width: W, height: H, to, onDone }: Lett
           className="absolute"
           style={{ left: (EW - SEAL * EW) / 2, top: TOP + EH * 0.58 - (SEAL * EW) / 2, width: SEAL * EW, zIndex: 5 }}
         >
-          <div data-burst className="absolute -inset-6 rounded-full" style={{ opacity: 0, background: "radial-gradient(circle, rgba(255,236,170,0.9), rgba(251,191,36,0.35) 40%, transparent 70%)" }} />
+          <div data-burst className="absolute -inset-6 rounded-full" style={{ opacity: 0, background: env.burst }} />
           <div
             data-seal
             className="relative grid aspect-square w-full place-items-center rounded-full"
-            style={{
-              background: `radial-gradient(circle at 35% 30%, #f6d77e, #c99428 55%, #8a5a0e)`,
-              boxShadow: "0 8px 18px -6px rgba(0,0,0,0.6), inset 0 -3px 8px rgba(90,50,0,0.5), 0 0 0 3px rgba(201,148,40,0.35)",
-            }}
+            style={env.seal}
           >
-            <Diya size={Math.round(EW * 0.11)} />
+            <SealMark size={Math.round(EW * 0.11)} />
           </div>
         </div>
       </div>

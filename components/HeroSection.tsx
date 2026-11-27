@@ -1,138 +1,165 @@
 "use client";
 
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { useReducedMotion } from "motion/react";
+import { ChevronDown } from "lucide-react";
 import { SparklesIcon } from "./SparklesIcon";
+import HeroLetter, { LETTER_BODY } from "./hero/HeroLetter";
+import { supportsHtmlInCanvas } from "@/lib/html-in-canvas";
 
+const TYPE_MS = 26;
+
+/** Where the letter lives: drawn into the canvas, or laid over it. */
+type LetterMode = "canvas" | "dom";
+
+// The canvas opts in to HTML-in-Canvas. `layoutsubtree` is the pre-157 name;
+// it's harmless where the current `content="drawable"` is understood.
+const DRAWABLE_CANVAS = { content: "drawable", layoutsubtree: "" } as Record<string, string>;
+
+/**
+ * The hero: a spring afternoon under a cherry tree, painted in code (see
+ * hero/scene.ts and DESIGN.md §6–8). The section is tall and its stage is
+ * sticky. While it's pinned, scrolling plays the letter story: the mailbox
+ * flag pops up, an envelope floats out on the wind, its seal breaks, and the
+ * letter rises and writes itself.
+ */
 export default function HeroSection() {
+  // the painted backdrop is the first thing anyone sees: fetch it early
+  preload("/hero-background.webp", { as: "image", fetchPriority: "high" });
+  const reduce = useReducedMotion() ?? false;
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const letterRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+  const cueRef = useRef<HTMLDivElement>(null);
+
+  // null until we know what this browser can do. The server renders the
+  // letter inside the canvas, so its words are in the HTML either way.
+  const [mode, setMode] = useState<LetterMode | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [typed, setTyped] = useState(0);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection needs the DOM
+    setMode(supportsHtmlInCanvas() ? "canvas" : "dom");
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const stage = stageRef.current;
+    const section = sectionRef.current;
+    if (!mode || !canvas || !stage || !section) return;
+    let scene: { destroy(): void } | null = null;
+    let cancelled = false;
+    import("./hero/scene").then(({ createHeroScene }) => {
+      if (cancelled) return;
+      scene = createHeroScene({
+        canvas,
+        stage,
+        section,
+        letter: () => letterRef.current,
+        drawable: mode === "canvas",
+        reduced: reduce,
+        copy: () => copyRef.current,
+        cue: () => cueRef.current,
+        onLetterOpen: () => setWriting(true),
+        onDrawableFailed: () => setMode("dom"),
+      });
+    });
+    return () => {
+      cancelled = true;
+      scene?.destroy();
+    };
+  }, [mode, reduce]);
+
+  // the words arrive once the letter is out
+  useEffect(() => {
+    if (!writing) return;
+    if (reduce) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reduced motion: show it all at once
+      setTyped(LETTER_BODY.length);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setTyped((n) => {
+        if (n >= LETTER_BODY.length) {
+          window.clearInterval(id);
+          return n;
+        }
+        return n + 1;
+      });
+    }, TYPE_MS);
+    return () => window.clearInterval(id);
+  }, [writing, reduce]);
+
   return (
-    <section className="relative h-screen flex flex-col justify-center items-center overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full max-w-7xl pointer-events-none">
-        <div className="blob-bg top-[-10%] md:top-[-20%] left-[-20%] md:left-[-10%] bg-pink-200/50 md:bg-pink-200/40 w-[450px] md:w-[800px] h-[450px] md:h-[800px]" />
-        <div className="blob-bg top-[5%] md:top-[10%] right-[-20%] md:right-[-10%] bg-purple-200/45 md:bg-purple-200/40 w-[380px] md:w-[600px] h-[380px] md:h-[600px]" />
-        <div className="blob-bg bottom-[10%] left-[5%] bg-pink-100/40 w-[350px] h-[350px] md:hidden" />
-      </div>
-
-      {/* Decorative Character Images */}
-      <motion.div
-        className="absolute left-0 top-1/2 -translate-y-1/2 w-[300px] lg:w-[400px] hidden md:block pointer-events-none z-0"
-        animate={{
-          y: [-10, -30, -10],
-          x: [0, 30, 0],
-        }}
-        transition={{
-          duration: 6,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
+    <section ref={sectionRef} className="ll-hero relative h-[300vh]">
+      <div
+        ref={stageRef}
+        className="sticky top-0 h-svh overflow-hidden"
+        style={{ background: "linear-gradient(to bottom, var(--ll-sky-top), var(--ll-sky-bottom))" }}
       >
-        <Image
-          src="/hero-1.png"
-          alt="Boy Character"
-          width={1000}
-          height={1000}
-          className="w-full h-auto object-contain opacity-90 drop-shadow-2xl"
-        />
-      </motion.div>
-      <motion.div
-        className="absolute right-0 top-1/2 -translate-y-1/2 w-[300px] lg:w-[400px] hidden md:block pointer-events-none z-0"
-        animate={{
-          y: [-10, -30, -10],
-          x: [0, -30, 0],
-        }}
-        transition={{
-          duration: 6,
-          repeat: Infinity,
-          ease: "easeInOut",
-          delay: 1,
-        }}
-      >
-        <Image
-          src="/hero2.png"
-          alt="Girl Character"
-          width={1000}
-          height={1000}
-          className="w-full h-auto object-contain opacity-90 drop-shadow-2xl"
-        />
-      </motion.div>
+        <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full touch-pan-y" {...DRAWABLE_CANVAS}>
+          {mode !== "dom" && <HeroLetter ref={letterRef} typed={typed} drawable />}
+        </canvas>
 
-      {/* Mobile Character Image - Positioned at Bottom */}
-      <div className="absolute left-1/2 bottom-[5%] -translate-x-1/2 w-[280px] xs:w-[320px] md:hidden pointer-events-none z-0">
-        <Image
-          src="/hero3.png"
-          alt="Couple Character"
-          width={800}
-          height={800}
-          className="w-full h-auto object-contain opacity-60 drop-shadow-2xl"
-        />
-      </div>
+        {mode === "dom" && (
+          <HeroLetter
+            ref={letterRef}
+            typed={typed}
+            className="absolute left-0 top-0 invisible will-change-transform"
+            style={{
+              transformOrigin: "0 0",
+              boxShadow: "var(--ll-shadow-md)",
+              outline: "1px solid rgb(91 84 87 / 0.35)",
+            }}
+          />
+        )}
 
-      {/* Mobile Floating Hearts - Static */}
-      <div className="absolute top-[15%] left-[8%] md:hidden pointer-events-none z-0">
-        <div className="text-5xl opacity-30">💕</div>
-      </div>
-      <div className="absolute top-[18%] right-[10%] md:hidden pointer-events-none z-0">
-        <div className="text-4xl opacity-25">💌</div>
-      </div>
-      <div className="absolute top-[35%] left-[12%] md:hidden pointer-events-none z-0">
-        <div className="text-3xl opacity-30">✨</div>
-      </div>
-      <div className="absolute top-[32%] right-[8%] md:hidden pointer-events-none z-0">
-        <div className="text-4xl opacity-25">💖</div>
-      </div>
-      <div className="absolute top-[48%] left-[15%] md:hidden pointer-events-none z-0">
-        <div className="text-3xl opacity-20">💝</div>
-      </div>
-
-      <div className="container mx-auto px-6 relative z-10 flex flex-col items-center text-center pb-40 md:pb-0">
-        {/* Badge */}
-        <motion.div
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/70 backdrop-blur-sm border border-white shadow-md mb-6 md:mb-8"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+        {/* The words over the scene. Only the buttons take the pointer, so the
+            rest of the stage is free for stirring petals. */}
+        <div
+          ref={copyRef}
+          className="ll-hero-copy absolute inset-0 flex flex-col items-center justify-start md:justify-center text-center px-6 pt-[16vh] md:pt-24 md:pb-[4vh] pointer-events-none"
         >
-          <SparklesIcon className="text-pink-500" />
-          <span className="text-sm font-medium text-foreground/80 text-pink-500 italic">
+          {/* a div, not a p: the icon renders a div, and a div inside a p is invalid HTML (a hydration error) */}
+          <div className="ll-badge mb-6 md:mb-8">
+            <SparklesIcon className="w-4 h-4 text-[var(--ll-rose-600)]" />
             AI-Powered Love Letters
-          </span>
-        </motion.div>
+          </div>
 
-        {/* Heading */}
-        <h1 className="text-[2.5rem] leading-[0.9] sm:leading-none sm:text-5xl md:text-6xl lg:text-7xl font-bold font-valty mb-2 md:mb-6 max-w-4xl text-foreground px-4 sm:px-0">
-          Know Your Heart, <br />
-          <span className="text-gradient">Share Your Love.</span>
-        </h1>
+          <h1 className="font-valty text-[2.75rem] leading-[0.95] sm:text-6xl md:text-7xl lg:text-[5.25rem] text-[var(--ll-ink-900)] max-w-4xl">
+            Know Your Heart,
+            <br />
+            <span className="text-[var(--ll-rose-600)]">Share Your Love.</span>
+          </h1>
 
-        {/* Description */}
-        <p className="text-base sm:text-xl text-foreground/70 mb-4 md:mb-10 max-w-2xl leading-relaxed px-2 sm:px-0 italic">
-          Transform your scattered thoughts and memories into beautifully
-          crafted love letters, poems, and notes. The perfect way to say exactly
-          what you mean.
-        </p>
+          <p className="mt-5 md:mt-7 max-w-[38rem] text-[17px] md:text-xl leading-relaxed italic text-[var(--ll-ink-700)]">
+            Transform your scattered thoughts and memories into beautifully crafted love letters, poems, and notes.
+            The perfect way to say exactly what you mean.
+          </p>
 
-        {/* CTA Buttons */}
-        <motion.div
-          className="flex flex-col w-full sm:w-auto sm:flex-row gap-3 md:gap-4 mb-8 md:mb-20 px-4 sm:px-0"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.6 }}
+          <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-3 sm:gap-4 pointer-events-auto">
+            <Link href="/templates" className="ll-btn ll-btn-primary">
+              Write a Letter
+            </Link>
+            <Link href="/templates" className="ll-btn ll-btn-secondary">
+              View Templates
+            </Link>
+          </div>
+        </div>
+
+        {/* Scroll cue: there's a letter in the mailbox */}
+        <div
+          ref={cueRef}
+          className="ll-hero-cue absolute bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-[var(--ll-rose-600)] pointer-events-none"
         >
-          <Link
-            href="/templates"
-            className="btn-primary w-full sm:w-auto px-8 py-3.5 md:py-4 rounded-full text-base md:text-lg font-semibold shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all flex justify-center items-center"
-          >
-            Write a Letter
-          </Link>
-          <Link
-            href="/templates"
-            className="hidden sm:flex w-full sm:w-auto px-8 py-3.5 md:py-4 rounded-full bg-white/90 backdrop-blur-sm text-foreground font-semibold border border-pink-100 hover:bg-pink-50 transition-colors justify-center items-center shadow-md"
-          >
-            View Templates
-          </Link>
-        </motion.div>
+          <span className="text-xs tracking-[0.2em] uppercase font-medium">You&apos;ve got mail</span>
+          <ChevronDown className="w-5 h-5 motion-safe:animate-bounce" />
+        </div>
       </div>
     </section>
   );

@@ -81,8 +81,12 @@ export default function EnvelopeGate({
   const reduceMotion = useReducedMotion();
   const [scope, animate] = useAnimate();
   const letterRef = useRef<HTMLDivElement>(null);
-  /** True only when the user opened it in this session — gates focus stealing. */
-  const openedHere = useRef(false);
+  /**
+   * True only when the user opened it in this session — gates focus stealing,
+   * and hides the replay button. State rather than a ref because the render
+   * reads it.
+   */
+  const [openedHere, setOpenedHere] = useState(false);
 
   const alreadyOpened = useSyncExternalStore(
     subscribeNever,
@@ -124,9 +128,9 @@ export default function EnvelopeGate({
   // Doing it on every mount would yank focus and scroll position on a card
   // that simply reopens straight to the letter.
   useEffect(() => {
-    if (!isOpen || !openedHere.current) return;
+    if (!isOpen || !openedHere) return;
     letterRef.current?.focus();
-  }, [isOpen]);
+  }, [isOpen, openedHere]);
 
   const finish = useCallback(() => {
     setLetterIn(true);
@@ -135,7 +139,7 @@ export default function EnvelopeGate({
   }, [onOpen]);
 
   const skip = useCallback(() => {
-    openedHere.current = true;
+    setOpenedHere(true);
     track("envelope_opened", { card: cardId, skipped: true });
     finish();
   }, [cardId, finish]);
@@ -147,7 +151,7 @@ export default function EnvelopeGate({
 
   const open = useCallback(async () => {
     if (stage !== "sealed") return;
-    openedHere.current = true;
+    setOpenedHere(true);
     track("envelope_opened", { card: cardId, skipped: false });
 
     try {
@@ -280,13 +284,13 @@ export default function EnvelopeGate({
       </div>
 
       <div className="sr-only" aria-live="polite">
-        {isOpen && openedHere.current ? "Your letter is open." : ""}
+        {isOpen && openedHere ? "Your letter is open." : ""}
       </div>
 
       {/* A card you have opened before jumps straight to the letter — nobody
           wants the ceremony twice — but the ceremony is the nice part, so it
           stays one tap away. */}
-      {stage === "open" && alreadyOpened && !openedHere.current && (
+      {stage === "open" && alreadyOpened && !openedHere && (
         <button
           type="button"
           onClick={replay}

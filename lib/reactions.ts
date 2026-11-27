@@ -18,9 +18,15 @@ export const REACTIONS = [
   { emoji: "🙏", label: "Thank you" },
 ] as const;
 
-export type ReactionEmoji = (typeof REACTIONS)[number]["emoji"];
+/**
+ * The answer a confession is waiting for. Not in the everyday strip: it only
+ * appears, highlighted, under a "Finally Saying It" card (migration 0004).
+ */
+export const ME_TOO = { emoji: "🫣", label: "Me too" } as const;
 
-const ALLOWED: ReadonlySet<string> = new Set(REACTIONS.map((r) => r.emoji));
+export type ReactionEmoji = (typeof REACTIONS)[number]["emoji"] | typeof ME_TOO.emoji;
+
+const ALLOWED: ReadonlySet<string> = new Set([...REACTIONS.map((r) => r.emoji), ME_TOO.emoji]);
 
 export function isReactionEmoji(value: unknown): value is ReactionEmoji {
   return typeof value === "string" && ALLOWED.has(value);
