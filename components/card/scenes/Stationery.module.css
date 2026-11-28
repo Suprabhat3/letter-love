@@ -1,0 +1,75 @@
+.scene {
+  --ink: #613c3c;
+  --paper: #fff5dc;
+  --surface: url("/stationery/linen.webp");
+  --face: url("/stationery/bundle.webp");
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: 100%;
+  min-height: 100%;
+  color: var(--ink);
+  background: #ead9c2;
+  padding: 0;
+}
+.scene::before {
+  content: "";
+  position: sticky;
+  display: block;
+  top: 0;
+  height: var(--scene-height, 100svh);
+  margin-bottom: calc(-1 * var(--scene-height, 100svh));
+  z-index: -1;
+  background: var(--surface) center center / cover;
+}
+.opening {
+  height: var(--scene-height, 100svh);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+  perspective: 1100px;
+}
+.gesture { display: grid; justify-items: center; align-content: center; gap: clamp(12px,3vh,30px); max-width: 94%; cursor: pointer; }
+.gesture:focus-visible,.replay:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
+.object { display: block; position: relative; width: min(82cqw, 74vh, 620px); aspect-ratio: 1.42; transform: rotate(-5deg); }
+.face { position: absolute; inset: 0; display: grid; place-items: center; background: var(--face) center / contain no-repeat; }
+.bow { position: absolute; width: 43%; height: 86%; left: 1%; top: 12%; background: url("/stationery/bow.webp") center / contain no-repeat; transform-origin: 42% 25%; }
+.address { display: block; width: 50%; margin: -3% 0 0 20%; text-align: center; font-size: clamp(19px,5cqw,44px); line-height: 1.3; overflow-wrap: anywhere; }
+.address .print { max-height: 3.9em; overflow: hidden; }
+.print { position: relative; }
+.print canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.print canvas[data-ready] { opacity: 1; }
+.print canvas[data-ready] + div { opacity: 0; }
+.source { width: 100%; }
+.action,.replay { display: inline-block; background: #fff8e9; border: 1px solid #6c4c373b; border-radius: 999px; color: var(--ink); padding: .7em 1.35em; font: 600 14px/1.5 var(--font-sans); box-shadow: 0 3px 12px #4a2a1a22; }
+.action span { margin-left: .5em; }
+.scene[data-stage="opening"] .bow { animation: untie 440ms ease-out forwards; }
+.scene[data-stage="opening"] .face { animation: flap 450ms 80ms ease-in-out forwards; transform-origin: center 80%; }
+.scene[data-stage="opening"] .action { opacity: 0; }
+.turningSheet,.sheet {
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: linear-gradient(110deg,#fff9e877,transparent 52%,#bd8d4620);
+  border: 1px solid #84633c40;
+  box-shadow: 1px 3px 2px #432a221b, 4px 13px 36px #412d2433;
+  padding: clamp(26px,7cqw,70px);
+  overflow-wrap: anywhere;
+}
+.turningSheet { position: absolute; width: min(89%,640px); max-height: 80%; overflow: hidden; animation: unfold 650ms cubic-bezier(.23,1,.32,1) both; pointer-events: none; }
+.scene[data-stage="read"] { display: flow-root; text-align: center; padding-bottom: 28px; min-height: var(--scene-height,100svh); }
+.sheet { width: min(91%,640px); margin: clamp(24px,8vh,80px) auto 0; text-align: left; position: relative; outline: none; }
+.scene[data-kind="ribbon-bundle"] .sheet::before { content: ""; position: absolute; top: -8px; right: 1%; width: clamp(20px,5%,35px); height: min(65%,280px); background: url("/stationery/ribbon.webp") center / contain no-repeat; transform: rotate(4deg); }
+.ink h2 { font-family: lucy,cursive; font-size: clamp(27px,5cqw,43px); line-height: 1.25; margin: 0 0 .8em; }
+.ink p { font-size: clamp(19px,3.2cqw,24px); line-height: 1.65; white-space: pre-wrap; }
+.ink footer { font: 30px/1.4 lucy,cursive; text-align: right; margin-top: 1.4em; }
+.ink aside { white-space: pre-wrap; margin: 0 0 1.2em; font: 21px/1.5 lucy,cursive; }
+.sheet .memory { white-space: pre-wrap; font: 21px/1.5 lucy,cursive; margin: 2em 0 0; padding: 1em 1.2em; background: #f3e4cd; box-shadow: 1px 3px 4px #69472b24; transform: rotate(-1deg); }
+.memory small { display: block; font: 600 12px/2 var(--font-sans); color: #785747; }
+.replay { margin: 20px auto 0; cursor: pointer; }
+@keyframes untie { to { transform: translate(-48%,18%) scaleX(.48) rotate(-30deg); opacity: 0; } }
+@keyframes flap { to { transform: perspective(900px) rotateX(65deg) translateY(12%); opacity: 0; } }
+@keyframes unfold { 0%,24% { opacity: 0; transform: translateY(12%) rotateX(-65deg); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .scene *, .scene *::before { animation-duration: .01ms !important; } }
+
+.turningSheet .print,.turningSheet .source { max-height: min(65svh, 670px); overflow: hidden; }

@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import type { Phase } from "@/lib/theme";
 import { resolveTheme } from "@/lib/theme";
-import type { FontId } from "@/lib/fonts";
+import Stationery from "./scenes/Stationery";
+import { defaultSceneFor, isStationery, type SceneId } from "@/lib/scenes";
+import { getFontClasses, type FontId } from "@/lib/fonts";
 import type { Template } from "@/lib/types";
 import CardStage from "./CardStage";
 import CardRenderer from "./CardRenderer";
@@ -31,6 +33,7 @@ export interface CardPreviewProps {
   /** The gallery demo lets you actually play the yes/no game; the editor does not. */
   interactive?: boolean;
   seed?: string;
+  scene?: SceneId | "";
 }
 
 /**
@@ -49,6 +52,7 @@ export default function CardPreview({
   variant = "panel",
   interactive = false,
   seed = "preview",
+  scene = defaultSceneFor(templateId),
 }: CardPreviewProps) {
   const theme = useMemo(() => resolveTheme(templateId), [templateId]);
 
@@ -56,6 +60,13 @@ export default function CardPreview({
     interactive && theme.interaction.kind !== "none" ? "pre" : "post",
   );
 
+  if (scene && isStationery(scene)) {
+    return <div className={variant === "panel" ? "[--scene-height:420px]" : ""}>
+      <Stationery key={scene} scene={scene} showLetter={!interactive} to={content.recipientName ?? ""} from={content.senderName ?? ""}
+        message={content.message ?? ""} extra={scene === "ribbon-bundle" ? content.memory : content.since}
+        petName={content.petName} bodyFont={getFontClasses(font ?? theme.fontDefaults.body).body} />
+    </div>;
+  }
   return (
     <CardStage theme={theme} seed={seed} phase={phase} variant={variant}>
       <CardRenderer

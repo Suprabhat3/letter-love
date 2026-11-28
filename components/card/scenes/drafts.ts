@@ -10,6 +10,7 @@
 import {
   clamp,
   drawParticles,
+  easeInOut,
   easeOutCubic,
   glow,
   hashString,
@@ -22,11 +23,17 @@ import {
   type SceneFactory,
 } from "./engine";
 import { PENTA, heartPath, shuffled } from "./loveKit";
+import { painting } from "./paintedOpening";
 
 const SANS = `system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
 const COURAGE = 4;
 const PINK = "#ff5c8f";
 const PINK_HI = "#ff8fb1";
+
+/** The phone-shaped hole in the hands paintings, in image pixels. */
+const HOLE = { x: 600, y: 420, w: 800, h: 1640 };
+/** How long the room takes to warm into its "after send" light. */
+const AFTER_FADE = 1.2;
 
 /** Openers that never made it. Shuffled per card. */
 const DRAFTS = [
@@ -111,7 +118,17 @@ export const createDrafts: SceneFactory = (stage, io) => {
 
   let w = 0;
   let h = 0;
-  let room: HTMLCanvasElement;
+  /** The procedural bedroom: only a stand-in until the paintings arrive. */
+  let room: HTMLCanvasElement | null = null;
+  const plates = {
+    wide: painting("drafts/room-wide"),
+    tall: painting("drafts/room-tall"),
+    afterWide: painting("drafts/room-after-wide"),
+    afterTall: painting("drafts/room-after-tall"),
+  };
+  const hands = painting("drafts/hands");
+  const still =
+    typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   let phoneImg: HTMLCanvasElement;
   let bulbs: Bulb[] = [];
 
@@ -395,7 +412,8 @@ export const createDrafts: SceneFactory = (stage, io) => {
     const { canvas, ctx: c } = offscreen(w, h, dpr);
 
     // Body, with a thin lit rim.
-    const R = phone.w * 0.14;
+    // Matches the 88 px corner of the phone-shaped hole in the hands painting.
+    const R = phone.w * 0.11;
     rr(c, phone.x, phone.y, phone.w, phone.h, R);
     const body = c.createLinearGradient(phone.x, 0, phone.x + phone.w, 0);
     body.addColorStop(0, "#2a2b38");
@@ -532,7 +550,7 @@ export const createDrafts: SceneFactory = (stage, io) => {
     phone = { x: w / 2 - PW / 2, y: h * 0.505 - PH / 2, w: PW, h: PH };
     const bezel = PW * 0.035;
     scr = { x: phone.x + bezel, y: phone.y + bezel, w: PW - bezel * 2, h: PH - bezel * 2 };
-    scrR = PW * 0.11;
+    scrR = PW * 0.08;
     U = scr.w / 100;
     fs = clamp(U * 4.4, 11, 15);
     chatTop = scr.y + U * 23;
@@ -568,7 +586,7 @@ export const createDrafts: SceneFactory = (stage, io) => {
 
     earlier = EARLIER.map((m) => makeMsg(m.text, m.mine));
     if (sentMsg) sentMsg = makeMsg(sentMsg.text, true);
-    buildRoom();
+    room = null;
     buildPhone();
   }
 
@@ -744,6 +762,47 @@ export const createDrafts: SceneFactory = (stage, io) => {
     ctx.globalAlpha = 1;
   }
 
+  /** A room painting, cover-fitted with a little overscan and a slow drift. */
+  function drawPlate(image: HTMLImageElement, t: number, alpha: number) {
+    const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight) * 1.04;
+    const pw = image.naturalWidth * scale;
+    const ph = image.naturalHeight * scale;
+    const dx = still ? 0 : Math.sin(t * 0.07) * 0.7;
+    const dy = still ? 0 : Math.sin(t * 0.053 + 0.8) * 0.7;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(image, ((w - pw) / 2) * (1 + dx), ((h - ph) / 2) * (1 + dy), pw, ph);
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * The hands, placed so the painting's phone-shaped hole lands exactly on the
+   * phone. When the phone is a little squatter than the hole (short windows),
+   * the painting gives up a few percent of height rather than leave a gap.
+   *
+   * It is one seamless painting drawn twice: behind the phone, then again
+   * clipped to the phone, where only the thumb tips over the bezel have any
+   * pixels. The same pixels in the same place leave no seam.
+   */
+  function drawHands(pass: "behind" | "front") {
+    if (!hands.naturalWidth) return;
+    const sx = phone.w / HOLE.w;
+    const sy = phone.h / HOLE.h;
+    ctx.save();
+    if (pass === "front") {
+      ctx.beginPath();
+      ctx.roundRect(phone.x, phone.y, phone.w, phone.h, phone.w * 0.11);
+      ctx.clip();
+    }
+    ctx.drawImage(
+      hands,
+      phone.x - HOLE.x * sx,
+      phone.y - HOLE.y * sy,
+      hands.naturalWidth * sx,
+      hands.naturalHeight * sy,
+    );
+    ctx.restore();
+  }
+
   function frame(dt: number, t: number) {
     time = t;
     const { dpr } = stage;
@@ -769,22 +828,44 @@ export const createDrafts: SceneFactory = (stage, io) => {
     }
 
     // --- Room --------------------------------------------------------------
-    ctx.drawImage(room, 0, 0, w, h);
-    ctx.globalCompositeOperation = "lighter";
-    for (const b of bulbs) {
-      const tw = 0.65 + 0.35 * Math.sin(t * b.speed + b.phase);
-      stamp(ctx, glow(b.color, 0.25), b.x, b.y, 34, 0.55 * tw);
+    const tall = w / h < 0.9;
+    const plate = tall ? plates.tall : plates.wide;
+    const painted = plate.naturalWidth > 0;
+    if (painted) {
+      drawPlate(plate, t, 1);
+      const afterPlate = tall ? plates.afterTall : plates.afterWide;
+      const warm = easeInOut(clamp((time - sendT) / AFTER_FADE));
+      if (warm > 0 && afterPlate.naturalWidth) drawPlate(afterPlate, t, warm);
+    } else {
+      if (!room) buildRoom();
+      ctx.drawImage(room!, 0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+      for (const b of bulbs) {
+        const tw = 0.65 + 0.35 * Math.sin(t * b.speed + b.phase);
+        stamp(ctx, glow(b.color, 0.25), b.x, b.y, 34, 0.55 * tw);
+      }
+      ctx.globalCompositeOperation = "source-over";
     }
-    // The phone's light on everything around it.
-    const lit = phase === "sending" || phase === "done" ? 1.25 : 1;
+
+    // The phone and the hands holding it share one slow, barely-there sway.
+    // Taps are tested against the unswayed rects; at ≤1.2 px that is invisible.
+    ctx.save();
+    drawHands("behind");
+
+    ctx.globalCompositeOperation = "lighter";
+    // The phone's light on everything around it, hands included. The painted
+    // room already carries a soft screen glow, so the stamp is lighter there.
+    const lit = (phase === "sending" || phase === "done" ? 1.25 : 1) * (painted ? 0.75 : 1);
     stamp(ctx, glow("#9fb2ff", 0.15), w / 2, phone.y + phone.h * 0.45, phone.h * 2.1, 0.22 * lit);
     if (phase === "done") stamp(ctx, glow(PINK, 0.15), w / 2, phone.y + phone.h * 0.4, phone.h * 1.8, 0.16 + 0.04 * Math.sin(t * 2));
     ctx.globalCompositeOperation = "source-over";
-    for (const b of bulbs) {
-      ctx.fillStyle = b.color;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, 2.4, 0, Math.PI * 2);
-      ctx.fill();
+    if (!painted) {
+      for (const b of bulbs) {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // --- Phone ---------------------------------------------------------------
@@ -955,6 +1036,10 @@ export const createDrafts: SceneFactory = (stage, io) => {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+
+    // The thumbs rest over the bezel, in front of everything on the phone.
+    drawHands("front");
+    ctx.restore();
 
     // --- Hearts --------------------------------------------------------------
     if (phase === "done") {

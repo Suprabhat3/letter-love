@@ -208,6 +208,8 @@ export default function YourTurn() {
       </div>
 
       <ArtBand src="/ch5-night.webp" className="-z-10" />
+      {/* phones: a close-up of the mailbox (globals.css) */}
+      <div aria-hidden className="ll-ch5-phone-art -z-10" />
 
       {/* living bits of the painting: fairy lights, the post lantern, the
           mailbox door and flag */}

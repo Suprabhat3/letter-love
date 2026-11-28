@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Mail, Volume2, VolumeX } from "lucide-react";
 import type { SceneId } from "@/lib/scenes";
-import { SCENES } from "@/lib/scenes";
+import { isStationery, SCENES } from "@/lib/scenes";
 import { FAMILIES } from "./families";
 import { useScene, type SceneFactory, type SceneIO } from "./engine";
 import { Sound } from "./sound";
+import Stationery, { type StationeryProps } from "./Stationery";
 import { FACTORIES } from "./factories";
 
 const MUTE_KEY = "ll.scene.muted";
@@ -21,6 +22,7 @@ export interface ScenePlayerProps {
   onDone: (how: "finished" | "skipped") => void;
   /** Label on the finale button. */
   readLabel?: string;
+  letter?: Pick<StationeryProps, "message" | "extra" | "petName" | "bodyFont">;
 }
 
 function SceneCanvas({ factory, io, label }: { factory: SceneFactory; io: SceneIO; label: string }) {
@@ -41,7 +43,31 @@ function SceneCanvas({ factory, io, label }: { factory: SceneFactory; io: SceneI
  * toggle, a skip, one line of instruction, and the button that hands over to
  * the letter once the scene has had its moment.
  */
-export default function ScenePlayer({ scene, to, from, wish, seed, onDone, readLabel }: ScenePlayerProps) {
+export default function ScenePlayer(props: ScenePlayerProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const painted = isStationery(props.scene);
+  useEffect(() => {
+    if (!painted) return;
+    const el = dialog.current;
+    el?.showModal();
+    return () => el?.close();
+  }, [painted]);
+  if (isStationery(props.scene)) {
+    return (
+      <dialog ref={dialog} aria-label="Opening preview" onCancel={() => props.onDone("skipped")}
+        className="fixed inset-0 m-0 h-svh max-h-none w-screen max-w-none overflow-y-auto p-0">
+        <Stationery scene={props.scene} to={props.to} from={props.from} message={props.letter?.message ?? ""}
+          extra={props.letter?.extra} petName={props.letter?.petName} bodyFont={props.letter?.bodyFont} />
+        <button type="button" onClick={() => props.onDone("finished")} className="fixed right-4 top-4 rounded-full bg-[#fff7e6] px-4 py-2 text-sm text-[#463930] shadow">
+          {props.readLabel ?? "Close preview"}
+        </button>
+      </dialog>
+    );
+  }
+  return <CanvasPlayer {...props} scene={props.scene} />;
+}
+
+function CanvasPlayer({ scene, to, from, wish, seed, onDone, readLabel }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
   const [sound] = useState(() => new Sound());
   const [muted, setMuted] = useState(() => {
     try {

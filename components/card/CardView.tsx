@@ -17,7 +17,9 @@ import CardStage from "./CardStage";
 import CardRenderer from "./CardRenderer";
 import EnvelopeGate from "./EnvelopeGate";
 import SceneGate from "./scenes/SceneGate";
-import { sceneFamily, scenesForTemplate } from "@/lib/scenes";
+import Stationery from "./scenes/Stationery";
+import { track } from "@/lib/analytics";
+import { isStationery, sceneFamily, scenesForTemplate } from "@/lib/scenes";
 import { FAMILIES } from "./scenes/families";
 import { getFontClasses } from "@/lib/fonts";
 import ReactionBar from "./ReactionBar";
@@ -136,6 +138,121 @@ export default function CardView({ card }: { card: PublicCard }) {
     />
   );
 
+  const painted = isStationery(scene);
+  useEffect(() => {
+    if (!painted) return;
+    let returning = false;
+    try {
+      returning = localStorage.getItem(`ll.opened.${card.id}`) !== null;
+    } catch { /* Private browsing. */ }
+    track("card_opened", { card: card.id, returning, scene });
+  }, [card.id, painted, scene]);
+  const actions = (
+    <div
+      className={`relative flex w-full max-w-md flex-col items-center gap-6 ${
+        // On the night backdrop the loop sits on a dark lacquered panel
+        // with the letter's double gold rule, so it reads as part of the
+        // same set rather than a light-theme widget dropped on top.
+        painted ? "text-[#493c37] px-0 py-4" : look
+          ? `ll-rise-in rounded-[22px] border px-5 py-7 backdrop-blur-md ${look.loopPanel}`
+          : ""
+      }`}
+      style={look ? delay(400) : undefined}
+    >
+      {look && !painted && (
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-1.5 rounded-[17px] border ${look.loopInnerBorder}`}
+        />
+      )}
+
+      {look && !painted && (
+        <p
+          className={`ll-rise-in font-serif text-lg italic ${look.loopTitleClass}`}
+          style={delay(520)}
+        >
+          {look.loopTitle}
+        </p>
+      )}
+
+      <div className="ll-rise-in w-full" style={delay(600)}>
+        <ReactionBar
+          key={sync}
+          cardId={card.id}
+          initialCounts={counts}
+          mine={mine}
+          tone={painted ? undefined : family}
+          meToo={family === "confession"}
+        />
+      </div>
+
+      {look && !painted ? (
+        <svg
+          aria-hidden
+          viewBox="0 0 160 12"
+          className="ll-rise-in h-3 w-32"
+          style={delay(760)}
+          fill="none"
+        >
+          <path d="M2 6h60M98 6h60" stroke={look.loopRule} strokeOpacity=".45" strokeWidth="1" />
+          {family === "love" || family === "confession" ? (
+            <path
+              d="M80 11C76 8.4 74.3 6.8 74.3 5.2c0-1.2.9-2 2-2 .9 0 1.7.5 2.1 1.3.2.4 1 .4 1.2 0 .4-.8 1.2-1.3 2.1-1.3 1.1 0 2 .8 2 2 0 1.6-1.7 3.2-5.7 5.8Z"
+              fill={look.loopRule}
+              fillOpacity=".85"
+            />
+          ) : (
+            <path d="M80 1l5 5-5 5-5-5z" fill={look.loopRule} fillOpacity=".8" />
+          )}
+          <circle cx="68" cy="6" r="1.6" fill={look.loopRule} fillOpacity=".7" />
+          <circle cx="92" cy="6" r="1.6" fill={look.loopRule} fillOpacity=".7" />
+        </svg>
+      ) : (
+        <div
+          aria-hidden
+          className="ll-rise-in h-px w-24 bg-foreground/10"
+          style={delay(760)}
+        />
+      )}
+
+      <div className="ll-rise-in" style={delay(900)}>
+        <ReplyCta
+          cardId={card.id}
+          templateId={card.templateId}
+          senderName={content.senderName}
+          tone={painted ? undefined : family}
+        />
+      </div>
+
+      <div className="ll-rise-in" style={delay(1060)}>
+        <StoryShareButton cardId={card.id} tone={painted ? undefined : family} />
+      </div>
+    </div>
+  );
+  if (isStationery(scene) && look) {
+    return (
+      <main>
+        <Stationery scene={scene} to={content.recipientName ?? ""} from={content.senderName ?? ""}
+          message={content.message?.trim() || look.messageFallback}
+          bodyFont={getFontClasses(style.font ?? theme.fontDefaults.body).body}
+          extra={scene === "ribbon-bundle" ? content.memory : content.since}
+          petName={content.petName}
+          onRead={() => {
+            if (!revealed) {
+              track("envelope_opened", { card: card.id, skipped: false, scene });
+              try {
+                localStorage.setItem(`ll.opened.${card.id}`, String(Date.now()));
+              } catch { /* Private browsing. */ }
+            }
+            setRevealed(true);
+            setRead(true);
+          }}>
+          <div className="flex justify-center border-t border-[#8b6c4933] pt-4 text-center">{actions}</div>
+        </Stationery>
+      </main>
+    );
+  }
+
   return (
     <CardStage
       theme={stageTheme}
@@ -174,100 +291,7 @@ export default function CardView({ card }: { card: PublicCard }) {
         letter
       )}
 
-      {/* Everything past this point is the loop, and none of it appears over a
-          sealed envelope — a reply button on an unopened letter is noise.
-
-          These three used to arrive together in one 400ms fade, which read as a
-          single undifferentiated blob of controls. They are three different
-          asks — a gesture, an invitation, a utility — so they arrive in that
-          order, unhurriedly, and are spaced and weighted to match. The base
-          delay lets the letter land and be looked at first: nothing should be
-          asking the reader for anything while they are still taking it in.
-
-          A CSS stagger, not a motion chain: this mounts while the paced reveal
-          is still ticking through the body text on the main thread. */}
-      {revealed && read && (
-        <div
-          className={`relative flex w-full max-w-md flex-col items-center gap-6 ${
-            // On the night backdrop the loop sits on a dark lacquered panel
-            // with the letter's double gold rule, so it reads as part of the
-            // same set rather than a light-theme widget dropped on top.
-            look
-              ? `ll-rise-in rounded-[22px] border px-5 py-7 backdrop-blur-md ${look.loopPanel}`
-              : ""
-          }`}
-          style={look ? delay(400) : undefined}
-        >
-          {look && (
-            <div
-              aria-hidden
-              className={`pointer-events-none absolute inset-1.5 rounded-[17px] border ${look.loopInnerBorder}`}
-            />
-          )}
-
-          {look && (
-            <p
-              className={`ll-rise-in font-serif text-lg italic ${look.loopTitleClass}`}
-              style={delay(520)}
-            >
-              {look.loopTitle}
-            </p>
-          )}
-
-          <div className="ll-rise-in w-full" style={delay(600)}>
-            <ReactionBar
-              key={sync}
-              cardId={card.id}
-              initialCounts={counts}
-              mine={mine}
-              tone={family}
-              meToo={family === "confession"}
-            />
-          </div>
-
-          {look ? (
-            <svg
-              aria-hidden
-              viewBox="0 0 160 12"
-              className="ll-rise-in h-3 w-32"
-              style={delay(760)}
-              fill="none"
-            >
-              <path d="M2 6h60M98 6h60" stroke={look.loopRule} strokeOpacity=".45" strokeWidth="1" />
-              {family === "love" || family === "confession" ? (
-                <path
-                  d="M80 11C76 8.4 74.3 6.8 74.3 5.2c0-1.2.9-2 2-2 .9 0 1.7.5 2.1 1.3.2.4 1 .4 1.2 0 .4-.8 1.2-1.3 2.1-1.3 1.1 0 2 .8 2 2 0 1.6-1.7 3.2-5.7 5.8Z"
-                  fill={look.loopRule}
-                  fillOpacity=".85"
-                />
-              ) : (
-                <path d="M80 1l5 5-5 5-5-5z" fill={look.loopRule} fillOpacity=".8" />
-              )}
-              <circle cx="68" cy="6" r="1.6" fill={look.loopRule} fillOpacity=".7" />
-              <circle cx="92" cy="6" r="1.6" fill={look.loopRule} fillOpacity=".7" />
-            </svg>
-          ) : (
-            <div
-              aria-hidden
-              className="ll-rise-in h-px w-24 bg-foreground/10"
-              style={delay(760)}
-            />
-          )}
-
-          <div className="ll-rise-in" style={delay(900)}>
-            <ReplyCta
-              cardId={card.id}
-              templateId={card.templateId}
-              senderName={content.senderName}
-              tone={family}
-            />
-          </div>
-
-          <div className="ll-rise-in" style={delay(1060)}>
-            <StoryShareButton cardId={card.id} tone={family} />
-          </div>
-        </div>
-      )}
+      {revealed && read && actions}
 
       <p
         className={`text-center text-xs italic font-serif ${

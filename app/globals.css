@@ -2274,6 +2274,37 @@ h6 {
 .ll-ch5-content {
   padding-bottom: calc(var(--ll-bh) + 1.5rem);
 }
+/* Phones: a close-up of the mailbox instead of the whole painting, so the
+   door the envelope goes into is big enough to see. The art is cropped to
+   x 1700–2400, y 500–1030 and pinned to the bottom right, so every mailbox
+   position (measured from the art's right and bottom edges) still holds;
+   only --u changes. The tree is off-screen, so its fairy lights go too. */
+.ll-ch5-phone-art {
+  display: none;
+}
+@media (max-width: 639px) {
+  .ll-ch5 {
+    --u: calc(100vw / 700);
+  }
+  .ll-ch5 .ll-band,
+  .ll-ch5 .ll-bulb {
+    display: none;
+  }
+  .ll-ch5-phone-art {
+    display: block;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: calc(var(--u) * 530);
+    background: url("/ch5-night.webp") right bottom / calc(var(--u) * 2400) calc(var(--u) * 1030) no-repeat;
+    pointer-events: none;
+  }
+  /* the envelope sits in the sky just above the mailbox (its top is at
+     art y 590) */
+  .ll-ch5-content {
+    padding-bottom: calc(var(--u) * 450 + 1rem);
+  }
+}
 @media (min-width: 1024px) {
   .ll-ch5-content {
     margin-left: calc(var(--u) * 1110);
@@ -2705,35 +2736,84 @@ h6 {
   text-align: center;
 }
 
-/* The landing page's footer, on the night meadow's dark ground. */
-.ll-footer-night {
+/* The landing page's footer: the sign-off of the day's letter, on the night
+   meadow's dark ground (components/Footer.tsx, SignOff). */
+.ll-signoff {
   background: var(--ll-night-ground);
   color: var(--ll-night-ink);
 }
-.ll-footer-night .ll-footer-brand,
-.ll-footer-night .ll-footer-head {
+.ll-signoff-brand {
   color: var(--ll-night-ink);
+  border-radius: 6px;
 }
-.ll-footer-night .ll-footer-accent {
+.ll-signoff-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0;
+  font-size: 15px;
+}
+.ll-signoff-links li + li::before {
+  content: "·";
+  margin-inline: 0.7rem;
+  color: rgb(253 243 246 / 0.4);
+}
+.ll-signoff-links a {
+  color: rgb(253 243 246 / 0.82);
+  border-radius: 2px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition:
+    color 150ms,
+    text-decoration-color 150ms;
+}
+.ll-signoff-links a:hover {
+  color: var(--ll-night-ink);
+  text-decoration-color: var(--ll-lantern);
+}
+.ll-signoff-social {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.07);
   color: var(--ll-rose-300);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  transition: background-color 150ms;
 }
-.ll-footer-night .ll-footer-muted {
-  color: rgb(253 243 246 / 0.72);
+.ll-signoff-social:hover {
+  background: rgb(255 255 255 / 0.15);
 }
-.ll-footer-night .ll-footer-links {
-  color: rgb(253 243 246 / 0.8);
+.ll-signoff a:focus-visible {
+  outline: 2px solid var(--ll-lantern);
+  outline-offset: 3px;
 }
-.ll-footer-night .ll-footer-links a:hover {
-  color: var(--ll-rose-300);
+.ll-firefly {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff1b8;
+  box-shadow: 0 0 10px 3px rgb(255 214 120 / 0.55);
+  opacity: 0.5;
 }
-.ll-footer-night .ll-footer-rule {
-  border-color: rgb(255 255 255 / 0.12);
+@media (prefers-reduced-motion: no-preference) {
+  .ll-firefly {
+    animation: ll-firefly 6s ease-in-out infinite alternate;
+  }
 }
-.ll-footer-night .ll-footer-social {
-  background: rgb(255 255 255 / 0.08);
-  color: var(--ll-rose-300);
-}
-.ll-footer-night .ll-footer-social:hover {
-  background: rgb(255 255 255 / 0.16);
-  color: #fff;
+@keyframes ll-firefly {
+  0% {
+    opacity: 0.1;
+    translate: 0 0;
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.25;
+    translate: 18px -14px;
+  }
 }

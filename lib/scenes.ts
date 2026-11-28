@@ -5,11 +5,20 @@
 // validate every stored row) can import the whitelist without pulling canvas
 // code into the server bundle.
 
+export type StationeryId = "ribbon-bundle";
+
+export function isStationery(id: SceneId | undefined): id is StationeryId {
+  return id === "ribbon-bundle";
+}
+
 export type SceneId =
+  | StationeryId
+  | "cafe-note"
   | "diya-chain"
   | "phuljhari"
   | "rangoli"
   | "lanterns"
+  | "paper-boat"
   | "rose-bloom"
   | "petal-rain"
   | "constellation"
@@ -64,6 +73,22 @@ export const SCENES: readonly SceneOption[] = [
     blurb: "Each lantern they release carries part of your wish into the sky, until the whole sky glows.",
   },
   {
+    id: "ribbon-bundle",
+    family: "love",
+    daylight: true,
+    name: "The Ribbon Bundle",
+    emoji: "🎀",
+    blurb: "They untie a rose ribbon and find your letter in a bundle on the windowsill.",
+  },
+  {
+    id: "paper-boat",
+    family: "love",
+    daylight: true,
+    name: "The Paper Boat",
+    emoji: "⛵",
+    blurb: "Send ripples through a spring stream and guide a folded paper boat. The little boat carries your letter.",
+  },
+  {
     id: "rose-bloom",
     family: "love",
     daylight: true,
@@ -87,6 +112,14 @@ export const SCENES: readonly SceneOption[] = [
     blurb: "They join the stars one by one. The lines become a heart, and their name lights up in the sky.",
   },
   {
+    id: "cafe-note",
+    family: "confession",
+    daylight: true,
+    name: "Across the Table",
+    emoji: "☕",
+    blurb: "On a rainy café table, your note is tucked under their cup. They slide the cup aside and unfold it, fold by fold.",
+  },
+  {
     id: "drafts",
     family: "confession",
     name: "The Drafts",
@@ -96,9 +129,9 @@ export const SCENES: readonly SceneOption[] = [
   {
     id: "heartbeat",
     family: "confession",
-    name: "Heartbeat",
-    emoji: "💓",
-    blurb: "Every tap makes your heart race faster, until the heartbeat line writes their name.",
+    name: "The Last Train",
+    emoji: "🚉",
+    blurb: "They wipe the train window, slide the latch and catch your note as the platform slips away.",
   },
   {
     id: "butterflies",

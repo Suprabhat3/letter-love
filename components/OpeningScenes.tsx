@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useReducedMotion } from "motion/react";
 import { Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
-import { SCENES, type SceneFamily, type SceneId } from "@/lib/scenes";
+import { isStationery, SCENES, type SceneFamily, type SceneId } from "@/lib/scenes";
 import StampPicker, { posterFor } from "./chapters/StampPicker";
 import { FAMILIES } from "@/components/card/scenes/families";
 import { Sound } from "@/components/card/scenes/sound";
@@ -182,7 +182,7 @@ export default function OpeningScenes() {
             <div className="flex items-center gap-2 shrink-0">
               {finale && (
                 <Link
-                  href={`/templates/${TEMPLATE_FOR[meta.family]}`}
+                  href={`/templates/${TEMPLATE_FOR[meta.family]}?scene=${scene}`}
                   className="ll-rise-in ll-btn ll-btn-primary !px-5 !py-3 !text-[15px]"
                 >
                   Use this opening
@@ -191,7 +191,7 @@ export default function OpeningScenes() {
               <button type="button" onClick={replay} aria-label="Play it again" className="ll-frame-btn">
                 <RotateCcw className="w-4 h-4" aria-hidden />
               </button>
-              <button
+              {!isStationery(scene) && <button
                 type="button"
                 onClick={toggleSound}
                 aria-pressed={soundOn}
@@ -199,7 +199,7 @@ export default function OpeningScenes() {
                 className="ll-frame-btn"
               >
                 {soundOn ? <Volume2 className="w-4 h-4" aria-hidden /> : <VolumeX className="w-4 h-4" aria-hidden />}
-              </button>
+              </button>}
             </div>
           </div>
         </div>

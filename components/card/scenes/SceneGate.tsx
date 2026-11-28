@@ -113,6 +113,10 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, extr
       window.scrollTo({ top: 0 });
       // The ceremony folds a sheet the exact size of the letter, which is
       // already laid out underneath (invisible), so measure it now.
+      if (scene === "heartbeat" || scene === "paper-boat") {
+        setOverride("read");
+        return;
+      }
       const el = paperRef.current;
       if (el && el.offsetWidth > 0) {
         setBox({ w: el.offsetWidth, h: el.offsetHeight });

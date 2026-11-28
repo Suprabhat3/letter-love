@@ -10,7 +10,7 @@ import { getCard } from "@/lib/supabase";
 import { createCard, updateCard } from "@/lib/cards-client";
 import { useAuth } from "@/lib/auth-context";
 import { CATEGORIES } from "@/lib/types";
-import { FONTS, FontId } from "@/lib/fonts";
+import { FONTS, FontId, getFontClasses } from "@/lib/fonts";
 import {
   CardStyle,
   readCardContent,
@@ -97,7 +97,8 @@ export default function TemplateEditorPage({ params }: PageProps) {
   // The full-screen opening, for templates that have them. New cards start on
   // the template's first scene; "" means the classic envelope.
   const [scene, setScene] = useState<SceneId | "">(
-    () => readDraft(id)?.scene ?? defaultSceneFor(id) ?? "",
+    () => scenesForTemplate(id).find(option => option.id === searchParams.get("scene"))?.id
+      ?? readDraft(id)?.scene ?? defaultSceneFor(id) ?? "",
   );
   const [previewingScene, setPreviewingScene] = useState(false);
 
@@ -492,6 +493,8 @@ export default function TemplateEditorPage({ params }: PageProps) {
           to={previewContent.recipientName ?? ""}
           from={previewContent.senderName ?? ""}
           wish={previewContent.wish}
+          letter={{ message: previewContent.message, extra: scene === "ribbon-bundle" ? previewContent.memory : previewContent.since,
+            petName: previewContent.petName, bodyFont: getFontClasses(font).body }}
           seed={`preview-${template.id}`}
           readLabel="Back to editing"
           onDone={() => setPreviewingScene(false)}
@@ -914,6 +917,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
                   the recipient gets, minus the envelope and the paced reveal —
                   both would fight typing. */}
               <CardPreview
+                scene={scene}
                 templateId={template.id}
                 content={previewContent}
                 font={font}

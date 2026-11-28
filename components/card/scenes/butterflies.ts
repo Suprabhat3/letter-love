@@ -23,6 +23,29 @@ import {
   type SceneFactory,
 } from "./engine";
 import { PENTA, drawSprite, namePoints, scriptFont, textSprite, type Sprite } from "./loveKit";
+import { painting } from "./paintedOpening";
+
+// Painted art (see OPENING-ART-BRIEFS.md), in each image's pixels.
+const PLATES = {
+  wide: { name: "butterflies/meadow-wide", stump: [1195, 931, 197, 39], sun: [1713, 691] },
+  tall: { name: "butterflies/meadow-tall", stump: [665, 1529, 302, 73], sun: [941, 1074] },
+} as const;
+/** The three jar layers share one 900 × 1300 space. */
+const JAR = {
+  w: 900,
+  h: 1300,
+  neck: [424, 112, 442],
+  /** The top of the rim, for keeping the name sky clear. */
+  rimTop: 60,
+  body: [149, 520, 686, 1047],
+  base: [421, 1245],
+  tag: [733, 486, 122, 150],
+  tagTurn: (-16 * Math.PI) / 180,
+} as const;
+/** jar-lid: 600 × 300, painted about 527px wide, turning about its centre. */
+const LID = { w: 600, h: 300, painted: 527, pivot: [300, 150] } as const;
+/** butterflies: 3 × 6 cells, one kind per row in WINGS order; open → closed. */
+const CELL = 256;
 
 const TWISTS = 3;
 const IN_JAR = 14;
@@ -112,6 +135,8 @@ interface Fly {
   flap: number;
   scale: number;
   wander: number;
+  /** Row in the sprite sheet, and the WINGS colours of the fallback. */
+  kind: number;
   sprite: Sprite;
   state: "jar" | "queued" | "free" | "form" | "home";
   at: number;
@@ -139,17 +164,39 @@ export const createButterflies: SceneFactory = (stage, io) => {
   let h = 0;
   let back: HTMLCanvasElement;
   let front: HTMLCanvasElement;
+  let dusk: HTMLCanvasElement | null = null;
   let tagSprite: Sprite | null = null;
+  let tagCard: HTMLCanvasElement | null = null;
   let nameSprite: Sprite | null = null;
+
+  const plates = { wide: painting(PLATES.wide.name), tall: painting(PLATES.tall.name) };
+  const jarBack = painting("butterflies/jar-back");
+  const jarFront = painting("butterflies/jar-front");
+  const lidImage = painting("butterflies/jar-lid");
+  const sheet = painting("butterflies/butterflies");
+  const shape = () => (w / h < 0.9 ? "tall" : "wide");
+  /** The meadow painting the layout was made from, or null for the drawn one. */
+  let painted: HTMLImageElement | null = null;
+  let plateRect = { x: 0, y: 0, w: 0, h: 0 };
 
   // The jar.
   let jx = 0;
   let jb = 0;
+  /** Body width; and base to neck centre, where the lid sits. */
   let JW = 0;
   let JH = 0;
   let neckW = 0;
   let sunX = 0;
   let sunY = 0;
+  /** Screen px per jar-image px, and where that image's corner sits. */
+  let J = 0;
+  let jarX = 0;
+  let jarY = 0;
+  let stumpRx = 0;
+  let stumpRy = 0;
+  let lidFloor = 0;
+  /** The jar size of the drawn scene; butterflies keep that scale. */
+  let sizeRef = 160;
 
   let pts: Pt[] = [];
   let flyScale = 0.5;
@@ -171,20 +218,117 @@ export const createButterflies: SceneFactory = (stage, io) => {
   let time = 0;
 
   /** Sprite scale that makes a butterfly with `scale` 1 about 40px across. */
-  const sizeBase = () => clamp(JW / 160, 0.75, 1.2) * 0.62;
+  const sizeBase = () => clamp(sizeRef / 160, 0.75, 1.2) * 0.62;
 
-  const interior = () => ({
-    x0: jx - JW / 2 + JW * 0.1,
-    x1: jx + JW / 2 - JW * 0.1,
-    y0: jb - JH + JH * 0.24,
-    y1: jb - JH * 0.08,
-  });
+  const interior = () => {
+    if (painted) {
+      const [x0, y0, x1, y1] = JAR.body;
+      const inset = (x1 - x0) * 0.08;
+      return {
+        x0: jarX + (x0 + inset) * J,
+        x1: jarX + (x1 - inset) * J,
+        y0: jarY + (y0 + inset * 0.5) * J,
+        y1: jarY + (y1 - inset * 0.6) * J,
+      };
+    }
+    return {
+      x0: jx - JW / 2 + JW * 0.1,
+      x1: jx + JW / 2 - JW * 0.1,
+      y0: jb - JH + JH * 0.24,
+      y1: jb - JH * 0.08,
+    };
+  };
+
+  /**
+   * Cover the screen with the meadow, then lean in from the top until the
+   * stump sits low enough for the jar to stand under the name sky. The jar
+   * is sized from the stump, but never reaches up into where the name forms.
+   */
+  function layoutPainted(img: HTMLImageElement) {
+    const plate = PLATES[shape()];
+    let s = Math.max(w / img.width, h / img.height);
+    let ox = (w - img.width * s) / 2;
+    let oy = (h - img.height * s) / 2;
+    const z = clamp((h * 0.745) / (oy + plate.stump[1] * s), 1, 1.2);
+    s *= z;
+    ox = w / 2 + (ox - w / 2) * z;
+    oy *= z;
+    plateRect = { x: ox, y: oy, w: img.width * s, h: img.height * s };
+    const scx = ox + plate.stump[0] * s;
+    const scy = oy + plate.stump[1] * s;
+    stumpRx = plate.stump[2] * s;
+    stumpRy = plate.stump[3] * s;
+    sunX = ox + plate.sun[0] * s;
+    sunY = oy + plate.sun[1] * s;
+
+    // Seated a hair behind the stump top's centre.
+    jb = scy - stumpRy * 0.05;
+    const body = JAR.body[2] - JAR.body[0];
+    const tall = JAR.base[1] - JAR.rimTop;
+    J = Math.min((stumpRx * 2) / body, (h * 0.42) / tall, (jb - h * 0.39) / tall);
+    J = Math.max(J, (h * 0.16) / tall);
+    jarX = scx - JAR.base[0] * J;
+    jarY = jb - JAR.base[1] * J;
+    jx = jarX + JAR.neck[0] * J;
+    JW = body * J;
+    JH = (JAR.base[1] - JAR.neck[1]) * J;
+    neckW = JAR.neck[2] * J;
+    // The lid lands in the grass beside the stump.
+    lidFloor = jb + stumpRx;
+  }
 
   // -------------------------------------------------------------------------
   // The meadow at golden hour
   // -------------------------------------------------------------------------
 
   function buildScene() {
+    // Evening drawing in over the sky while their name forms, so it reads.
+    const d = offscreen(w, h, 1);
+    const dg = d.ctx.createLinearGradient(0, 0, 0, h * 0.62);
+    dg.addColorStop(0, "rgba(28,14,60,0.42)");
+    dg.addColorStop(0.55, "rgba(40,18,70,0.24)");
+    dg.addColorStop(1, "rgba(40,18,70,0)");
+    d.ctx.fillStyle = dg;
+    d.ctx.fillRect(0, 0, w, h);
+    dusk = d.canvas;
+    if (painted) buildPainted(painted);
+    else buildMeadow();
+  }
+
+  function buildPainted(img: HTMLImageElement) {
+    const { dpr } = stage;
+    const b = offscreen(w, h, dpr);
+    const c = b.ctx;
+    c.imageSmoothingQuality = "high";
+    c.drawImage(img, plateRect.x, plateRect.y, plateRect.w, plateRect.h);
+    // The jar's soft shadow on the stump, away from the sun.
+    const rx = JW * 0.62;
+    c.save();
+    c.translate(jx - JW * 0.08, jb + stumpRy * 0.08);
+    c.scale(1, stumpRy / stumpRx);
+    const sg = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+    sg.addColorStop(0, "rgba(60,28,12,0.42)");
+    sg.addColorStop(0.6, "rgba(60,28,12,0.2)");
+    sg.addColorStop(1, "rgba(60,28,12,0)");
+    c.fillStyle = sg;
+    c.beginPath();
+    c.arc(0, 0, rx, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    back = b.canvas;
+
+    const f = offscreen(w, h, 1);
+    const fc = f.ctx;
+    const v = fc.createRadialGradient(w / 2, h * 0.5, Math.min(w, h) * 0.4, w / 2, h * 0.5, Math.max(w, h) * 0.8);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, "rgba(30,10,40,0.32)");
+    fc.fillStyle = v;
+    fc.fillRect(0, 0, w, h);
+    front = f.canvas;
+  }
+
+  /** The drawn meadow, until the painting arrives. */
+  function buildMeadow() {
     const { dpr } = stage;
     const r = mulberry32(hashString(`${io.seed}:meadow-dusk`));
     const horizon = h * 0.64;
@@ -418,7 +562,15 @@ export const createButterflies: SceneFactory = (stage, io) => {
     c.closePath();
   }
 
+  /** Draws one of the jar layers in place; false if it isn't loaded yet. */
+  function jarLayer(img: HTMLImageElement) {
+    if (!painted || !img.naturalWidth) return false;
+    ctx.drawImage(img, jarX, jarY, JAR.w * J, JAR.h * J);
+    return true;
+  }
+
   function drawJarBack() {
+    if (jarLayer(jarBack)) return;
     jarPath(ctx);
     const g = ctx.createLinearGradient(jx - JW / 2, 0, jx + JW / 2, 0);
     g.addColorStop(0, "rgba(255,230,210,0.14)");
@@ -429,6 +581,19 @@ export const createButterflies: SceneFactory = (stage, io) => {
   }
 
   function drawJarFront() {
+    if (jarLayer(jarFront)) {
+      // Their name, written on the painted tag.
+      if (tagCard) {
+        const [tx, ty, tw, th] = JAR.tag;
+        ctx.save();
+        ctx.translate(jarX + tx * J, jarY + ty * J);
+        ctx.rotate(JAR.tagTurn);
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(tagCard, (-tw / 2) * J, (-th / 2) * J, tw * J, th * J);
+        ctx.restore();
+      }
+      return;
+    }
     jarPath(ctx);
     ctx.strokeStyle = "rgba(255,245,235,0.55)";
     ctx.lineWidth = 2;
@@ -518,6 +683,28 @@ export const createButterflies: SceneFactory = (stage, io) => {
   }
 
   function drawLid() {
+    if (painted && lidImage.naturalWidth) {
+      const ls = (neckW * 1.06) / LID.painted;
+      let x = jx;
+      let y = jb - JH;
+      let rot = 0;
+      if (lid.off) {
+        x = lid.x;
+        y = lid.y;
+        rot = lid.rot;
+      } else {
+        // A twist: a shudder, and each turn it sits a little looser.
+        const k = Math.max(0, 1 - (time - twistT) / 0.35);
+        rot = Math.sin((time - twistT) * 40) * 0.05 * k + lidAngle * 0.025;
+        y -= k * 2 + lidAngle * JH * 0.006;
+      }
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.drawImage(lidImage, -LID.pivot[0] * ls, -LID.pivot[1] * ls, LID.w * ls, LID.h * ls);
+      ctx.restore();
+      return;
+    }
     const lw = neckW * 1.12;
     const lh = JH * 0.1;
     let x = jx;
@@ -566,7 +753,8 @@ export const createButterflies: SceneFactory = (stage, io) => {
   // -------------------------------------------------------------------------
 
   function spawnFly(state: Fly["state"]): Fly {
-    const [c1, c2] = WINGS[Math.floor(rand() * WINGS.length)];
+    const kind = Math.floor(rand() * WINGS.length);
+    const [c1, c2] = WINGS[kind];
     const box = interior();
     const f: Fly = {
       x: box.x0 + rand() * (box.x1 - box.x0),
@@ -578,6 +766,7 @@ export const createButterflies: SceneFactory = (stage, io) => {
       flap: 16 + rand() * 8,
       scale: 1,
       wander: rand() * 6,
+      kind,
       sprite: butterflySprite(c1, c2),
       state,
       at: 0,
@@ -600,18 +789,45 @@ export const createButterflies: SceneFactory = (stage, io) => {
     for (const f of flies) if (f.slot >= pts.length) f.slot = -1;
   }
 
+  /** "for {name}" in ink, sized to the painted tag's blank area. */
+  function writeTag() {
+    const [, , tw, th] = JAR.tag;
+    const { canvas, ctx: c } = offscreen(tw, th, 3);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = "#5e2a2c";
+    c.font = scriptFont(30);
+    c.fillText("for", tw / 2, th * 0.3);
+    let px = 46;
+    c.font = scriptFont(px);
+    const fit = tw * 0.9;
+    const m = c.measureText(name).width;
+    if (m > fit) px = Math.max(14, (px * fit) / m);
+    c.font = scriptFont(px);
+    c.fillText(name, tw / 2, th * 0.62, fit);
+    return canvas;
+  }
+
   function layout() {
     w = stage.w;
     h = stage.h;
-    JW = clamp(Math.min(w * 0.36, h * 0.23), 100, 220);
-    JH = JW * 1.25;
-    neckW = JW * 0.64;
-    jx = w / 2;
-    jb = h * 0.74;
+    sizeRef = clamp(Math.min(w * 0.36, h * 0.23), 100, 220);
+    const plate = plates[shape()];
+    painted = plate.naturalWidth ? plate : null;
+    if (painted) layoutPainted(painted);
+    else {
+      JW = sizeRef;
+      JH = JW * 1.25;
+      neckW = JW * 0.64;
+      jx = w / 2;
+      jb = h * 0.74;
+      lidFloor = jb + clamp(h * 0.12, 60, 120);
+    }
     buildScene();
     void (async () => {
       await ensureFont(scriptFont(30));
       tagSprite = textSprite(`for ${name}`, scriptFont(clamp(JW * 0.16, 15, 26)), "#7a2a3e", "rgba(0,0,0,0)", 0);
+      tagCard = writeTag();
     })();
     void buildName();
     fireflies.length = 0;
@@ -668,8 +884,13 @@ export const createButterflies: SceneFactory = (stage, io) => {
     lid.x = jx;
     lid.y = jb - JH - JH * 0.05;
     // Off to the side, landing in the grass by the stump.
-    lid.vx = JW * (0.22 + rand() * 0.1);
     lid.vy = -340;
+    if (painted) {
+      // Clear of the stump: time the arc to land beside it.
+      const fall = Math.max(0, lidFloor - lid.y);
+      const flight = (340 + Math.sqrt(340 * 340 + 1800 * fall)) / 900;
+      lid.vx = (stumpRx * (1.35 + rand() * 0.3)) / flight;
+    } else lid.vx = JW * (0.22 + rand() * 0.1);
     lid.vr = 3.2;
     lid.rot = 0;
     sparkle(jx, jb - JH, 30, 140);
@@ -716,6 +937,9 @@ export const createButterflies: SceneFactory = (stage, io) => {
   function frame(dt: number, t: number) {
     time = t;
     const { dpr } = stage;
+    // A painting just arrived for this screen shape: lay out round it.
+    const plate = plates[shape()];
+    if (plate.naturalWidth && plate !== painted) relayout();
     if (phase === "jar" && !tipped && t > 3) {
       tipped = true;
       io.hint("Twist the lid open — tap the jar");
@@ -739,6 +963,11 @@ export const createButterflies: SceneFactory = (stage, io) => {
     }
 
     ctx.drawImage(back, 0, 0, w, h);
+    if (painted && dusk && (phase === "form" || phase === "named" || phase === "done")) {
+      ctx.globalAlpha = easeOutCubic(clamp((time - formT) / 2.5));
+      ctx.drawImage(dusk, 0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
 
     // Fireflies coming out.
     ctx.globalCompositeOperation = "lighter";
@@ -872,7 +1101,14 @@ export const createButterflies: SceneFactory = (stage, io) => {
       f.phase += dt * f.flap * flapK;
       const open = flapK < 1 ? 0.55 + 0.45 * Math.abs(Math.sin(f.phase)) : 0.15 + 0.85 * Math.abs(Math.sin(f.phase));
       const s = f.scale * sizeBase();
-      drawSprite(ctx, dpr, f.sprite, f.x, f.y, f.rot, s, open, 1);
+      if (sheet.naturalWidth) {
+        // Painted wings: open, half, almost closed, half…
+        const col = open > 0.72 ? 0 : open > 0.38 ? 1 : 2;
+        const c = Math.cos(f.rot) * s * dpr;
+        const n = Math.sin(f.rot) * s * dpr;
+        ctx.setTransform(c, n, -n, c, dpr * f.x, dpr * f.y);
+        ctx.drawImage(sheet, col * CELL, f.kind * CELL, CELL, CELL, -33, -33, 66, 66);
+      } else drawSprite(ctx, dpr, f.sprite, f.x, f.y, f.rot, s, open, 1);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (flutters && rand() < 0.5) io.sound.flutter(0.03);
@@ -884,9 +1120,8 @@ export const createButterflies: SceneFactory = (stage, io) => {
         lid.x += lid.vx * dt;
         lid.y += lid.vy * dt;
         lid.rot += lid.vr * dt;
-        const floor = jb + clamp(h * 0.12, 60, 120);
-        if (lid.y > floor) {
-          lid.y = floor;
+        if (lid.y > lidFloor) {
+          lid.y = lidFloor;
           if (Math.abs(lid.vy) < 120) {
             lid.rest = true;
             lid.rot = 0.2;
@@ -936,13 +1171,15 @@ export const createButterflies: SceneFactory = (stage, io) => {
     sparkle(x, y, 8, 60);
   }
 
+  function relayout() {
+    const homes = phase === "form" || phase === "named" || phase === "done";
+    layout();
+    if (homes) for (const f of flies) if (f.state === "home") f.state = "form";
+  }
+
   return {
     frame,
-    resize() {
-      const homes = phase === "form" || phase === "named" || phase === "done";
-      layout();
-      if (homes) for (const f of flies) if (f.state === "home") f.state = "form";
-    },
+    resize: relayout,
     down(x, y) {
       if (phase === "jar") twist();
       else if (phase === "done" || phase === "named") scatter(x, y);

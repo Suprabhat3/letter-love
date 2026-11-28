@@ -351,7 +351,8 @@ the thread: it gets written, given an opening, timed, and sent.
 - **The door and flag** are cut out of the same image in CSS (same scale, clipped to their shape), so they can move. The door is hinged at the bottom (3D `rotateX`), with the dark inside of the box behind it. The flag's painted original is covered by a patch of the box's side from just above it.
 - **Reduced motion:** no flight, no drifting lanterns. Posting raises the flag at once and shows the lanterns resting in the sky.
 - **Support** is one quiet line: "you can buy me a chai" opens the UPI QR in a native `<dialog>`. It closes on Esc, on the close button, or on a tap outside it. It replaces the old "Support the Journey" section; `#support` still lands here.
-- **Footer:** `Footer night` continues the painting's dark ground (`--ll-night-ground`). Other pages keep the day footer. The social links now have accessible names.
+- **Layout:** on desktop the words sit in the open sky between the canopy (art x 1080) and the mailbox (art x 2120). On phones the painting is cropped to a close-up of the mailbox (art x 1700–2400, y 500–1030, pinned bottom right, `--u = 100vw / 700`), so its door is about 47 px wide instead of 18 px; the tree and its fairy lights are off-screen there. Tablets show the whole painting under the words.
+- **Footer: a sign-off** (`Footer night`, `SignOff` in `components/Footer.tsx`). The landing page ends like the letter it's about: "With love," in Lucy, "LetterLove ♥", the quote, the links in one quiet row with dots between them, three small social icons, and a line of credits, on the meadow's dark ground (`--ll-night-ground`) with a few fireflies. The couple illustration (`footer1.png`) stays on the day footer only, since its line-art style clashes with the painted world. Other pages keep the day footer. The social links have accessible names.
 - **Removed:** `MilestoneTracker` and `SupportMe`.
 
 ---
@@ -367,6 +368,7 @@ the thread: it gets written, given an opening, timed, and sent.
 
 | # | Date | Decision | Why |
 |---|---|---|---|
+| D25 | 2026-11-28 | Chapter 5 on phones becomes a close-up of the mailbox; the landing page's footer becomes a letter's sign-off, without the couple illustration. | User choice. On phones the whole painting was a thin strip with a mailbox too small to see the envelope go in, and the column footer and line-art couple didn't belong to the storybook. |
 | D24 | 2026-11-27 | Chapter 5 is built. The visitor addresses and posts an envelope into the painted mailbox, and lanterns rise; support is one line opening a QR dialog; the footer goes dark to match. `MilestoneTracker` and `SupportMe` are removed. | It ends the day the page began: the letter goes back into the mailbox it came out of in the hero. |
 | D23 | 2026-11-27 | Chapter 4 is built: the next occasions hang as envelopes on a clothesline between the painted posts, with live countdowns. | A reason to come back and write, tied to real dates. |
 | D22 | 2026-11-27 | The Drafts keeps phone proportions (about 1.9:1) and narrows in short windows instead of squashing. | In wide, short windows the chat slid under the header. |

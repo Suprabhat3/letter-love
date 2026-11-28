@@ -1,7 +1,7 @@
 // Every opening scene, by id. Shared by the full-screen ScenePlayer and the
 // landing page's chapter 3 window, so a new scene only gets registered once.
 
-import type { SceneId } from "@/lib/scenes";
+import type { SceneId, StationeryId } from "@/lib/scenes";
 import type { SceneFactory } from "./engine";
 import { createDiyaChain } from "./diyaChain";
 import { createPhuljhari } from "./phuljhari";
@@ -11,10 +11,12 @@ import { createRoseBloom } from "./roseBloom";
 import { createPetalRain } from "./petalRain";
 import { createConstellation } from "./constellation";
 import { createDrafts } from "./drafts";
-import { createHeartbeat } from "./heartbeat";
+import { createLastTrain } from "./lastTrain";
+import { createPaperBoat } from "./paperBoat";
 import { createButterflies } from "./butterflies";
+import { createCafeNote } from "./cafeNote";
 
-export const FACTORIES: Record<SceneId, SceneFactory> = {
+export const FACTORIES: Record<Exclude<SceneId, StationeryId>, SceneFactory> = {
   "diya-chain": createDiyaChain,
   phuljhari: createPhuljhari,
   rangoli: createRangoli,
@@ -23,6 +25,8 @@ export const FACTORIES: Record<SceneId, SceneFactory> = {
   "petal-rain": createPetalRain,
   constellation: createConstellation,
   drafts: createDrafts,
-  heartbeat: createHeartbeat,
+  heartbeat: createLastTrain,
+  "paper-boat": createPaperBoat,
   butterflies: createButterflies,
+  "cafe-note": createCafeNote,
 };
