@@ -15,6 +15,10 @@ import { createLastTrain } from "./lastTrain";
 import { createPaperBoat } from "./paperBoat";
 import { createButterflies } from "./butterflies";
 import { createCafeNote } from "./cafeNote";
+import { createMakeAWish } from "./makeAWish";
+import { createSurprise } from "./surprise";
+import { createBalloonRelease } from "./balloonRelease";
+import { createDandelion } from "./dandelion";
 
 export const FACTORIES: Record<Exclude<SceneId, StationeryId>, SceneFactory> = {
   "diya-chain": createDiyaChain,
@@ -29,4 +33,8 @@ export const FACTORIES: Record<Exclude<SceneId, StationeryId>, SceneFactory> = {
   "paper-boat": createPaperBoat,
   butterflies: createButterflies,
   "cafe-note": createCafeNote,
+  "make-a-wish": createMakeAWish,
+  surprise: createSurprise,
+  "balloon-release": createBalloonRelease,
+  dandelion: createDandelion,
 };

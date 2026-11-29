@@ -3,6 +3,7 @@ import type { LetterSkin } from "./letterSkin";
 import { diwaliSkin } from "./skinDiwali";
 import { loveSkin } from "./skinLove";
 import { notebookSkin } from "./skinNotebook";
+import { birthdaySkin } from "./skinBirthday";
 
 /**
  * What a scene family decides outside the canvas: the letter it hands over
@@ -11,7 +12,8 @@ import { notebookSkin } from "./skinNotebook";
  */
 export interface FamilyLook {
   skin: LetterSkin;
-  drone: "tanpura" | "pad";
+  /** "music" families play their own recorded tracks instead of a synth drone. */
+  drone: "tanpura" | "pad" | "music";
   /** CSS background for the card page once the scene has ended. */
   backdrop: string;
   /** Top-left of the scene, and the dialog's accessible name. */
@@ -113,4 +115,29 @@ const confession: FamilyLook = {
   ctaGlow: "249 128 170",
 };
 
-export const FAMILIES: Record<SceneFamily, FamilyLook> = { diwali, love, confession };
+/** After the candles: a warm plum night with an apricot glow, like a room just lit. */
+const birthday: FamilyLook = {
+  skin: birthdaySkin,
+  drone: "music",
+  backdrop:
+    "radial-gradient(120% 65% at 50% 100%, #5a2a1c 0%, transparent 62%), radial-gradient(75% 45% at 50% 0%, #3a2150 0%, transparent 70%), linear-gradient(180deg, #120c1c 0%, #22142a 55%, #2e1820 100%)",
+  title: (from) => (from ? `A birthday letter from ${from}` : "A birthday letter for you"),
+  messageFallback: "Happy birthday. I hope this year is every bit as lovely as you are.",
+  caption: (from) => (from ? `Opening ${from}'s birthday card…` : "Opening your birthday card…"),
+  replay: "Light the candles again 🎂",
+  replayClass: "border-orange-200/25 bg-[#2a1410]/50 text-orange-100/80 hover:bg-[#2a1410]/70",
+  captionClass: "text-orange-50/85",
+  loopTitle: "Say thank you",
+  loopPanel:
+    "border-orange-300/20 bg-[#1e1018]/75 shadow-[0_30px_70px_-25px_rgba(0,0,0,0.8),0_0_90px_-30px_rgba(255,170,110,0.3)]",
+  loopInnerBorder: "border-orange-300/10",
+  loopTitleClass: "text-orange-100/85",
+  loopRule: "#f2b27e",
+  footerClass: "text-orange-100/45",
+  sceneTitleClass: "text-orange-100/65",
+  ctaGhost: "border-orange-100/20 bg-[#1e1016]/55 text-orange-50/85 pointer-fine:hover:bg-[#1e1016]/80",
+  ctaLit: "bg-linear-to-r from-[#ffe2b8] via-[#ffb98a] to-[#f78f7a] text-[#3d1608]",
+  ctaGlow: "255 170 110",
+};
+
+export const FAMILIES: Record<SceneFamily, FamilyLook> = { diwali, love, confession, birthday };

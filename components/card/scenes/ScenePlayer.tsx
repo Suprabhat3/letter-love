@@ -17,7 +17,13 @@ export interface ScenePlayerProps {
   to: string;
   from: string;
   wish?: string;
+  age?: string;
   seed: string;
+  /**
+   * A Sound owned by the caller, which outlives the player. A family with
+   * recorded music keeps playing it under the letter afterwards (SceneGate).
+   */
+  sound?: Sound;
   /** The scene finished (or was skipped) and the overlay has faded out. */
   onDone: (how: "finished" | "skipped") => void;
   /** Label on the finale button. */
@@ -67,8 +73,9 @@ export default function ScenePlayer(props: ScenePlayerProps) {
   return <CanvasPlayer {...props} scene={props.scene} />;
 }
 
-function CanvasPlayer({ scene, to, from, wish, seed, onDone, readLabel }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
-  const [sound] = useState(() => new Sound());
+function CanvasPlayer({ scene, to, from, wish, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
+  const [own] = useState(() => (shared ? null : new Sound()));
+  const sound = shared ?? own!;
   const [muted, setMuted] = useState(() => {
     try {
       return typeof window !== "undefined" && localStorage.getItem(MUTE_KEY) === "1";
@@ -98,18 +105,20 @@ function CanvasPlayer({ scene, to, from, wish, seed, onDone, readLabel }: SceneP
     return () => {
       document.body.style.overflow = prev;
       if (timer.current) clearTimeout(timer.current);
-      sound.dispose();
+      if (own) sound.dispose();
     };
-  }, [sound]);
+  }, [sound, own]);
 
   const leave = useCallback(
     (how: "finished" | "skipped") => {
       if (leaving) return;
       setLeaving(true);
       sound.fadeOut(0.7);
+      // Our own Sound dies with us; a shared one hands its music on.
+      if (own) sound.stopMusic(0.7);
       timer.current = setTimeout(() => onDone(how), 750);
     },
-    [leaving, onDone, sound],
+    [leaving, onDone, sound, own],
   );
 
   useEffect(() => {
@@ -147,6 +156,7 @@ function CanvasPlayer({ scene, to, from, wish, seed, onDone, readLabel }: SceneP
     to,
     from,
     wish,
+    age,
     seed,
     sound,
     hint: setHint,

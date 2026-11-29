@@ -34,6 +34,13 @@ const TONES: Record<SceneFamily, { label: string; group: string; on: string; off
     off: "scale-100 hover:bg-pink-200/10 focus-visible:bg-pink-200/10",
     count: "text-pink-100/75",
   },
+  birthday: {
+    label: "text-orange-100/55",
+    group: "border-orange-200/15 bg-white/4 shadow-[inset_0_1px_0_rgba(255,226,200,0.08)]",
+    on: "scale-105 bg-orange-300/20 shadow-[inset_0_0_0_1px_rgba(255,184,140,0.6),0_0_18px_-4px_rgba(255,170,110,0.6)]",
+    off: "scale-100 hover:bg-orange-200/10 focus-visible:bg-orange-200/10",
+    count: "text-orange-100/75",
+  },
 };
 
 export interface ReactionBarProps {

@@ -24,13 +24,17 @@ export type SceneId =
   | "constellation"
   | "drafts"
   | "heartbeat"
-  | "butterflies";
+  | "butterflies"
+  | "make-a-wish"
+  | "surprise"
+  | "balloon-release"
+  | "dandelion";
 
 /**
  * Which set a scene belongs to. Everything around the canvas — the letter's
  * stationery, the envelope, the page it hands over to — follows the family.
  */
-export type SceneFamily = "diwali" | "love" | "confession";
+export type SceneFamily = "diwali" | "love" | "confession" | "birthday";
 
 export interface SceneOption {
   id: SceneId;
@@ -140,6 +144,35 @@ export const SCENES: readonly SceneOption[] = [
     emoji: "🦋",
     blurb: "All the butterflies they give you, kept in a jar. They open it — and the butterflies spell their name.",
   },
+  {
+    id: "make-a-wish",
+    family: "birthday",
+    name: "Make a Wish",
+    emoji: "🎂",
+    blurb: "A dark kitchen and a cake with their age in candles. They strike a match, light every candle and blow them out, and the smoke writes their name.",
+  },
+  {
+    id: "surprise",
+    family: "birthday",
+    name: "The Surprise",
+    emoji: "🎉",
+    blurb: "They feel for the light switch in a dark room. The lights come on, poppers go off, and the bunting they pull spells Happy Birthday.",
+  },
+  {
+    id: "balloon-release",
+    family: "birthday",
+    daylight: true,
+    name: "Balloon Release",
+    emoji: "🎈",
+    blurb: "Balloons tied to a fence post at golden hour. Each one they let go carries a word of your wish into the sky.",
+  },
+  {
+    id: "dandelion",
+    family: "birthday",
+    name: "Dandelion",
+    emoji: "🌼",
+    blurb: "A dandelion against a dusk sky. They blow, and the seeds drift up and gather into their name.",
+  },
 ];
 
 /** Which templates offer scenes. Keyed by template id. */
@@ -147,6 +180,7 @@ const TEMPLATE_SCENES: Record<string, readonly SceneId[]> = {
   diwali: SCENES.filter((s) => s.family === "diwali").map((s) => s.id),
   "love-letter": SCENES.filter((s) => s.family === "love").map((s) => s.id),
   "crush-confession": SCENES.filter((s) => s.family === "confession").map((s) => s.id),
+  "birthday-wish": SCENES.filter((s) => s.family === "birthday").map((s) => s.id),
 };
 
 export function isSceneId(value: unknown): value is SceneId {

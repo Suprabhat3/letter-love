@@ -24,6 +24,12 @@ const TONES: Record<SceneFamily, { button: string; emoji: string; note: string }
     emoji: "💌",
     note: "text-pink-100/45",
   },
+  birthday: {
+    button:
+      "bg-linear-to-r from-[#ffe2b8] via-[#ffb98a] to-[#f78f7a] text-[#3d1608] shadow-[0_0_40px_-8px_rgba(255,170,110,0.75)] pointer-fine:hover:shadow-[0_0_56px_-6px_rgba(255,170,110,0.9)]",
+    emoji: "🎂",
+    note: "text-orange-100/45",
+  },
 };
 
 export interface ReplyCtaProps {

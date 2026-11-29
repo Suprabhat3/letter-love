@@ -9,6 +9,10 @@ import { track } from "@/lib/analytics";
 import SceneLetter from "./SceneLetter";
 import LetterCeremony from "./LetterCeremony";
 import { FAMILIES } from "./families";
+import { Sound } from "./sound";
+import { Volume2, VolumeX } from "lucide-react";
+
+const MUTE_KEY = "ll.scene.muted";
 
 // Loaded on demand: the canvas engine is only worth shipping to the cards
 // that use it, and only once we know the scene is going to play.
@@ -38,6 +42,8 @@ export interface SceneGateProps {
   message: string;
   /** Handed to the scene (the lanterns carry it). */
   wish?: string;
+  /** Birthday cards: "Turning …". */
+  age?: string;
   /** The framed line under the letter's message. */
   extra?: string;
   petName?: string;
@@ -59,8 +65,20 @@ export interface SceneGateProps {
  * The letter is always in the DOM (crawlers, screen readers), just invisible
  * until its stage.
  */
-export default function SceneGate({ scene, cardId, to, from, message, wish, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
+export default function SceneGate({ scene, cardId, to, from, message, wish, age, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
   const look = FAMILIES[sceneFamily(scene)];
+  // A family with recorded music keeps one Sound across the scene, the letter
+  // and any replay, so the scene's song can crossfade into the card's.
+  const musical = look.drone === "music";
+  const [sound] = useState(() => (musical ? new Sound() : null));
+  const [muted, setMuted] = useState(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem(MUTE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => () => sound?.dispose(), [sound]);
   const reduceMotion = useReducedMotion();
   const mounted = useSyncExternalStore(
     subscribeNever,
@@ -90,6 +108,27 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, extr
 
   const letterVisible = stage === "stream" || stage === "read";
 
+  // Under the letter: the card's own quiet song, if the scene got the music going.
+  useEffect(() => {
+    if (!sound || stage === "scene") return;
+    sound.setMuted(muted);
+    if (!sound.audioContext) return;
+    // A scene skipped mid-breath would otherwise leave the card's song ducked.
+    sound.duckMusic(1, 0.6);
+    sound.playMusic("card-bed", { fadeIn: 2.5, crossfade: 2, volume: 0.55 });
+  }, [sound, stage, muted]);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    sound?.setMuted(next);
+    try {
+      localStorage.setItem(MUTE_KEY, next ? "1" : "0");
+    } catch {
+      // Not worth failing over.
+    }
+  };
+
   useEffect(() => {
     if (!mounted || !letterVisible || announced.current) return;
     announced.current = true;
@@ -111,6 +150,12 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, extr
         // Private mode.
       }
       window.scrollTo({ top: 0 });
+      // The player may have toggled sound; it wrote the choice down.
+      try {
+        setMuted(localStorage.getItem(MUTE_KEY) === "1");
+      } catch {
+        // Keep what we had.
+      }
       // The ceremony folds a sheet the exact size of the letter, which is
       // already laid out underneath (invisible), so measure it now.
       if (scene === "heartbeat" || scene === "paper-boat") {
@@ -146,6 +191,7 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, extr
         to={to}
         from={from}
         petName={petName}
+        age={age}
         message={message}
         extra={extra}
         bodyFont={bodyFont}
@@ -177,10 +223,32 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, extr
         </button>
       )}
 
+      {sound?.audioContext && stage !== "scene" && (
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-pressed={!muted}
+          aria-label={muted ? "Play the music" : "Stop the music"}
+          className={`ll-rise-in fixed right-4 top-4 z-40 grid h-9 w-9 place-items-center rounded-full border backdrop-blur-sm transition-[background-color,transform] duration-200 ease-out-strong active:scale-95 ${look.replayClass}`}
+        >
+          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+        </button>
+      )}
+
       {mounted &&
         stage === "scene" &&
         createPortal(
-          <ScenePlayer key={run} scene={scene} to={to} from={from} wish={wish} seed={cardId} onDone={sceneDone} />,
+          <ScenePlayer
+            key={run}
+            scene={scene}
+            to={to}
+            from={from}
+            wish={wish}
+            age={age}
+            seed={cardId}
+            sound={sound ?? undefined}
+            onDone={sceneDone}
+          />,
           document.body,
         )}
     </div>

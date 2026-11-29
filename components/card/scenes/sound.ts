@@ -5,7 +5,18 @@
 // this anyway), and every method is a silent no-op before that or while muted,
 // so scenes call these freely without checking.
 
+import { decodeTrack, prefetchTracks, TRACKS, type TrackName } from "./music";
+
 type Filter = BiquadFilterType;
+
+export interface MusicOptions {
+  /** Seconds to rise from silence. */
+  fadeIn?: number;
+  /** Seconds the previous track takes to fade out underneath. */
+  crossfade?: number;
+  /** 0–1, before ducking. */
+  volume?: number;
+}
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -14,6 +25,15 @@ export class Sound {
   private hiss: { gain: GainNode; filter: BiquadFilterNode } | null = null;
   private drone: { gain: GainNode; nodes: AudioScheduledSourceNode[] } | null = null;
   private muted = false;
+  // Recorded music has its own bus straight to the speakers: the compressor
+  // on `master` is tuned for synthesised one-shots and would pump a mastered
+  // track. `duck` is what scenes lower while the recipient blows or reads.
+  private musicBus: GainNode | null = null;
+  private duck: GainNode | null = null;
+  private track: { name: TrackName; src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private pendingTrack: { name: TrackName; opts: MusicOptions } | null = null;
+  private decoded = new Map<TrackName, Promise<{ buffer: AudioBuffer; offset: number } | null>>();
+  private musicToken = 0;
 
   get ready() {
     return this.ctx !== null && !this.muted;
@@ -42,9 +62,25 @@ export class Sound {
     const data = noise.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
 
+    const musicBus = ctx.createGain();
+    musicBus.gain.value = this.muted ? 0 : 1;
+    const duck = ctx.createGain();
+    duck.connect(musicBus).connect(ctx.destination);
+
     this.ctx = ctx;
     this.master = master;
     this.noise = noise;
+    this.musicBus = musicBus;
+    this.duck = duck;
+
+    const pending = this.pendingTrack;
+    this.pendingTrack = null;
+    if (pending) this.playMusic(pending.name, pending.opts);
+  }
+
+  /** The live context, for the microphone's analyser. Null until unlocked. */
+  get audioContext() {
+    return this.ctx;
   }
 
   setMuted(muted: boolean) {
@@ -52,6 +88,98 @@ export class Sound {
     if (this.ctx && this.master) {
       this.master.gain.setTargetAtTime(muted ? 0 : 0.8, this.ctx.currentTime, 0.05);
     }
+    if (this.ctx && this.musicBus) {
+      this.musicBus.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.08);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Recorded music
+  // -------------------------------------------------------------------------
+
+  /** Download (and, once unlocked, decode) tracks ahead of their cue. */
+  loadMusic(names: readonly TrackName[]) {
+    prefetchTracks(names);
+    if (this.ctx) for (const name of names) void this.decode(name);
+  }
+
+  private decode(name: TrackName) {
+    let p = this.decoded.get(name);
+    if (!p && this.ctx) {
+      p = decodeTrack(this.ctx, name);
+      this.decoded.set(name, p);
+    }
+    return p ?? Promise.resolve(null);
+  }
+
+  /**
+   * Start a track, crossfading from whatever is playing. Before the first
+   * gesture this only remembers the request; `unlock()` starts it. Muted
+   * playback still runs (silently), so unmuting lands mid-song, in time.
+   */
+  playMusic(name: TrackName, opts: MusicOptions = {}) {
+    if (!this.ctx) {
+      this.pendingTrack = { name, opts };
+      prefetchTracks([name]);
+      return;
+    }
+    if (this.track?.name === name) return;
+    const token = ++this.musicToken;
+    void this.decode(name).then((loaded) => {
+      const { ctx, duck } = this;
+      if (!loaded || !ctx || !duck || token !== this.musicToken) return;
+      const { buffer, offset } = loaded;
+      const meta = TRACKS[name] as { length: number; loop?: readonly [number, number] };
+      const t = ctx.currentTime + 0.02;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      if (meta.loop) {
+        src.loop = true;
+        src.loopStart = offset + meta.loop[0];
+        src.loopEnd = Math.min(buffer.duration, offset + meta.loop[1]);
+      }
+      const gain = ctx.createGain();
+      const volume = opts.volume ?? 1;
+      const fadeIn = opts.fadeIn ?? 0.03;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(volume, t + Math.max(0.01, fadeIn));
+      src.connect(gain).connect(duck);
+      src.start(t, offset);
+      this.releaseTrack(opts.crossfade ?? 0.6);
+      this.track = { name, src, gain };
+    });
+  }
+
+  /** Fade the current track out. */
+  stopMusic(seconds = 0.8) {
+    this.musicToken++;
+    this.pendingTrack = null;
+    this.releaseTrack(seconds);
+  }
+
+  private releaseTrack(seconds: number) {
+    const { ctx, track } = this;
+    if (!ctx || !track) return;
+    this.track = null;
+    const t = ctx.currentTime;
+    track.gain.gain.cancelScheduledValues(t);
+    track.gain.gain.setValueAtTime(track.gain.gain.value, t);
+    track.gain.gain.linearRampToValueAtTime(0, t + Math.max(0.02, seconds));
+    try {
+      track.src.stop(t + Math.max(0.02, seconds) + 0.05);
+    } catch {
+      // Already stopped.
+    }
+  }
+
+  /** Lower (or restore, with 1) the music under a moment: a breath, a read. */
+  duckMusic(level: number, seconds = 0.4) {
+    if (!this.ctx || !this.duck) return;
+    this.duck.gain.setTargetAtTime(level, this.ctx.currentTime, Math.max(0.01, seconds / 3));
+  }
+
+  get musicPlaying(): TrackName | null {
+    return this.track?.name ?? this.pendingTrack?.name ?? null;
   }
 
   /** Fade everything out — the scene is handing over to the letter. */
@@ -65,6 +193,10 @@ export class Sound {
     this.ctx = null;
     this.hiss = null;
     this.drone = null;
+    this.track = null;
+    this.musicBus = null;
+    this.duck = null;
+    this.decoded.clear();
     if (ctx) setTimeout(() => void ctx.close(), 1200);
   }
 
@@ -295,10 +427,69 @@ export class Sound {
     this.noiseBurst({ dur: 0.07, type: "highpass", f0: 1800, gain: 0.12, attack: 0.001 });
   }
 
+  // Birthday ---------------------------------------------------------------
+
+  /** A match dragged across the striker: a rasp that flares into a flame. */
+  strike() {
+    this.noiseBurst({ dur: 0.16, type: "bandpass", f0: 3200, f1: 1800, q: 1.4, gain: 0.32, attack: 0.01 });
+    this.noiseBurst({ at: 0.09, dur: 0.6, type: "bandpass", f0: 700, f1: 2400, q: 0.7, gain: 0.3, attack: 0.04 });
+    this.crackle(5, 0.35, 0.1);
+  }
+
+  /** A failed scrape: rasp, no flame. */
+  scrape() {
+    this.noiseBurst({ dur: 0.12, type: "bandpass", f0: 2800, f1: 1600, q: 1.6, gain: 0.18, attack: 0.008 });
+  }
+
+  /** A wick catching from a match: tiny and soft. */
+  catchFlame() {
+    this.noiseBurst({ dur: 0.3, type: "bandpass", f0: 600, f1: 1800, q: 0.9, gain: 0.16, attack: 0.03 });
+  }
+
+  /** Candles going out together: a puff, then the hush of smoke. */
+  blowOut() {
+    this.noiseBurst({ dur: 0.5, type: "lowpass", f0: 1400, f1: 300, q: 0.6, gain: 0.32, attack: 0.02 });
+    this.noiseBurst({ at: 0.15, dur: 1.4, type: "bandpass", f0: 900, f1: 400, q: 0.5, gain: 0.06, attack: 0.3 });
+  }
+
+  /** A wall switch. */
+  click() {
+    this.noiseBurst({ dur: 0.03, type: "highpass", f0: 2500, q: 0.7, gain: 0.35, attack: 0.001 });
+    this.tone({ dur: 0.05, f0: 1800, f1: 900, gain: 0.08, attack: 0.001 });
+  }
+
+  /** A party popper: a crack, a paper whoosh and confetti settling. */
+  popper(at = 0) {
+    this.noiseBurst({ at, dur: 0.07, type: "highpass", f0: 1200, q: 0.8, gain: 0.55, attack: 0.001 });
+    this.tone({ at, dur: 0.12, f0: 180, f1: 70, gain: 0.3, attack: 0.002 });
+    this.noiseBurst({ at: at + 0.04, dur: 0.7, type: "bandpass", f0: 4000, f1: 1500, q: 0.6, gain: 0.12, attack: 0.05 });
+  }
+
+  /** Fabric turning over: a short soft flap. */
+  flap(gain = 0.12) {
+    this.noiseBurst({ dur: 0.14, type: "bandpass", f0: 1200, f1: 600, q: 1.1, gain, attack: 0.01 });
+  }
+
+  /** Latex rubbing: a little rising squeak. */
+  squeak(gain = 0.05) {
+    this.tone({ dur: 0.16, type: "triangle", f0: 700 + Math.random() * 250, f1: 1300, gain, attack: 0.02 });
+  }
+
+  /** A ribbon slipping loose from a knot. */
+  untie() {
+    this.noiseBurst({ dur: 0.22, type: "bandpass", f0: 2200, f1: 3800, q: 1.8, gain: 0.1, attack: 0.02 });
+  }
+
+  /** A breath across a dandelion: soft, airy, a little whistle in it. */
+  breath(k = 1) {
+    this.noiseBurst({ dur: 0.9, type: "bandpass", f0: 900, f1: 500, q: 0.4, gain: 0.12 * k, attack: 0.12 });
+  }
+
   /** A soft drone under the whole scene: a tanpura for Diwali, a warm pad for love. */
-  startDrone(kind: "tanpura" | "pad" = "tanpura") {
+  startDrone(kind: "tanpura" | "pad" | "music" = "tanpura") {
     const { ctx, master } = this;
-    if (!ctx || !master || this.drone) return;
+    // Families with recorded music cue their own tracks from the scene.
+    if (!ctx || !master || this.drone || kind === "music") return;
     if (kind === "pad") {
       this.startPad(ctx, master);
       return;

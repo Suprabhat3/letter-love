@@ -22,6 +22,7 @@ const TEMPLATE_FOR: Record<SceneFamily, string> = {
   love: "love-letter",
   confession: "crush-confession",
   diwali: "diwali",
+  birthday: "birthday-wish",
 };
 
 /**
@@ -96,6 +97,9 @@ export default function OpeningScenes() {
   const io: SceneIO = {
     to,
     from: DEMO_FROM,
+    // The birthday scenes light the age in candles and carry the wish in balloons.
+    // (Only for them: the Diwali lanterns carry a wish of their own.)
+    ...(meta.family === "birthday" && { age: "25", wish: "May this year be your happiest yet" }),
     seed: "landing",
     sound,
     hint: setHint,

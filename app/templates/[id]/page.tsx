@@ -493,6 +493,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
           to={previewContent.recipientName ?? ""}
           from={previewContent.senderName ?? ""}
           wish={previewContent.wish}
+          age={previewContent.age}
           letter={{ message: previewContent.message, extra: scene === "ribbon-bundle" ? previewContent.memory : previewContent.since,
             petName: previewContent.petName, bodyFont: getFontClasses(font).body }}
           seed={`preview-${template.id}`}

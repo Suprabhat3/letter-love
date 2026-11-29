@@ -68,6 +68,8 @@ export interface SceneLetterProps {
   from: string;
   /** Love letters open on the pet name when there is one. */
   petName?: string;
+  /** Birthday cards: shown by skins with a letterhead. */
+  age?: string;
   message: string;
   /** The framed line under the message (Diwali's wish, love's memory). */
   extra?: string;
@@ -81,14 +83,14 @@ export interface SceneLetterProps {
 }
 
 const SceneLetter = forwardRef<HTMLDivElement, SceneLetterProps>(function SceneLetter(
-  { skin, to, from, petName, message, extra, bodyFont, mode, onStreamEnd, className = "", style },
+  { skin, to, from, petName, age, message, extra, bodyFont, mode, onStreamEnd, className = "", style },
   ref,
 ) {
   const blocks = useMemo(
     () => buildBlocks(skin, to, petName, message, extra, from),
     [skin, to, petName, message, extra, from],
   );
-  const { Paper } = skin;
+  const { Paper, Letterhead } = skin;
   const total = blocks.reduce((n, b) => n + b.words.length, 0);
   const flat = useMemo(() => blocks.flatMap((b) => b.words.map((w, i) => ({ w, end: i === b.words.length - 1 }))), [blocks]);
 
@@ -169,6 +171,7 @@ const SceneLetter = forwardRef<HTMLDivElement, SceneLetterProps>(function SceneL
         style={{ borderRadius: skin.radius }}
       >
         <Paper />
+        {Letterhead && <Letterhead age={age} />}
 
         {/* The text a screen reader gets, whole, from the start. */}
         <p className="sr-only">{plain}</p>
@@ -176,7 +179,15 @@ const SceneLetter = forwardRef<HTMLDivElement, SceneLetterProps>(function SceneL
         <div
           aria-hidden
           className={`relative px-7 pb-16 text-[17px] leading-[1.85] sm:px-12 sm:text-lg ${bodyFont}`}
-          style={{ color: skin.ink, paddingTop: skin.padTop }}
+          style={{
+            color: skin.ink,
+            paddingTop: skin.padTop,
+            ...(skin.pad && {
+              paddingLeft: `max(${skin.pad.x + 14}px, 1.75rem)`,
+              paddingRight: `max(${skin.pad.x + 14}px, 1.75rem)`,
+              paddingBottom: skin.pad.bottom,
+            }),
+          }}
         >
           {blocks.map((b, bi) => {
             switch (b.kind) {
