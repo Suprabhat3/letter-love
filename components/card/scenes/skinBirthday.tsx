@@ -111,7 +111,7 @@ export const birthdaySkin: LetterSkin = {
   foil: GOLD,
   radius: 0,
   // The card's deckled edge is in the painting, so no box shadow to betray the rectangle.
-  paperShadow: "drop-shadow-[0_24px_40px_rgba(10,0,5,0.55)]",
+  paperShadow: "drop-shadow-[0_22px_34px_rgba(140,70,35,0.28)]",
   padTop: B.top + 96,
   pad: { x: B.side, bottom: B.bottom + 24 },
   Paper: CardPaper,
@@ -126,7 +126,7 @@ export const birthdaySkin: LetterSkin = {
     border: "rgba(184,135,58,0.4)",
     text: "#8a4a2c",
   },
-  skipClass: "border-orange-200/25 bg-[#2a1410]/80 text-orange-50/85 hover:bg-[#2a1410]/95",
+  skipClass: "border-[#e2b98f]/80 bg-[#fffaf3]/90 text-[#8a4a2c] hover:bg-[#fff1e2]",
 
   envelope: {
     back: `${CONFETTI}, linear-gradient(180deg, #c8644a, #a64a38)`,

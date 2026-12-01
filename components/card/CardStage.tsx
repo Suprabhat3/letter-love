@@ -23,6 +23,7 @@ export default function CardStage({
   phase,
   variant = "page",
   backdrop: backdropOverride,
+  ambience,
   children,
 }: {
   theme: Theme;
@@ -31,6 +32,8 @@ export default function CardStage({
   variant?: "page" | "panel";
   /** Replaces the theme's OG wash, e.g. the night sky behind a scene card. */
   backdrop?: string;
+  /** Extra layer over the decor, pinned to the screen like it. */
+  ambience?: ReactNode;
   children: ReactNode;
 }) {
   /**
@@ -67,6 +70,7 @@ export default function CardStage({
           seed={seed}
           phase={phase}
         />
+        {ambience}
       </div>
     </div>
   );

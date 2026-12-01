@@ -3,7 +3,9 @@ import type { LetterSkin } from "./letterSkin";
 import { diwaliSkin } from "./skinDiwali";
 import { loveSkin } from "./skinLove";
 import { notebookSkin } from "./skinNotebook";
+import type { ComponentType } from "react";
 import { birthdaySkin } from "./skinBirthday";
+import BirthdayAmbience from "./BirthdayAmbience";
 
 /**
  * What a scene family decides outside the canvas: the letter it hands over
@@ -16,6 +18,10 @@ export interface FamilyLook {
   drone: "tanpura" | "pad" | "music";
   /** CSS background for the card page once the scene has ended. */
   backdrop: string;
+  /** The scene's stamp in the editor, when the page behind the letter is not night. */
+  poster?: string;
+  /** Drawn over the backdrop, pinned to the screen (e.g. the birthday balloons). */
+  Ambience?: ComponentType<{ seed: string }>;
   /** Top-left of the scene, and the dialog's accessible name. */
   title: (from: string) => string;
   /** Used if a card somehow has no message. */
@@ -115,25 +121,31 @@ const confession: FamilyLook = {
   ctaGlow: "249 128 170",
 };
 
-/** After the candles: a warm plum night with an apricot glow, like a room just lit. */
+/**
+ * After the candles, the lights come back on: the card lies on warm,
+ * blush-cream paper, washed at the edges with its own colours (teal, butter,
+ * lavender, blush) and with its balloons drifting past.
+ */
 const birthday: FamilyLook = {
   skin: birthdaySkin,
   drone: "music",
-  backdrop:
+  backdrop: "linear-gradient(180deg, #f8e6d9 0%, #f4dcd0 55%, #f0d5cc 100%)",
+  poster:
     "radial-gradient(120% 65% at 50% 100%, #5a2a1c 0%, transparent 62%), radial-gradient(75% 45% at 50% 0%, #3a2150 0%, transparent 70%), linear-gradient(180deg, #120c1c 0%, #22142a 55%, #2e1820 100%)",
+  Ambience: BirthdayAmbience,
   title: (from) => (from ? `A birthday letter from ${from}` : "A birthday letter for you"),
   messageFallback: "Happy birthday. I hope this year is every bit as lovely as you are.",
   caption: (from) => (from ? `Opening ${from}'s birthday card…` : "Opening your birthday card…"),
   replay: "Light the candles again 🎂",
-  replayClass: "border-orange-200/25 bg-[#2a1410]/50 text-orange-100/80 hover:bg-[#2a1410]/70",
-  captionClass: "text-orange-50/85",
+  replayClass: "border-[#e2b98f]/70 bg-[#fffaf3]/80 text-[#8a4a2c] hover:bg-[#fff1e2]",
+  captionClass: "text-orange-50/90",
   loopTitle: "Say thank you",
   loopPanel:
-    "border-orange-300/20 bg-[#1e1018]/75 shadow-[0_30px_70px_-25px_rgba(0,0,0,0.8),0_0_90px_-30px_rgba(255,170,110,0.3)]",
-  loopInnerBorder: "border-orange-300/10",
-  loopTitleClass: "text-orange-100/85",
-  loopRule: "#f2b27e",
-  footerClass: "text-orange-100/45",
+    "border-[#e6c7a4]/80 bg-[#fffaf2]/80 shadow-[0_30px_60px_-32px_rgba(150,80,40,0.45),0_0_90px_-30px_rgba(255,170,110,0.35)]",
+  loopInnerBorder: "border-[#d9a86c]/30",
+  loopTitleClass: "text-[#8a4a2c]",
+  loopRule: "#c9953f",
+  footerClass: "text-[#8a5a3c]/55",
   sceneTitleClass: "text-orange-100/65",
   ctaGhost: "border-orange-100/20 bg-[#1e1016]/55 text-orange-50/85 pointer-fine:hover:bg-[#1e1016]/80",
   ctaLit: "bg-linear-to-r from-[#ffe2b8] via-[#ffb98a] to-[#f78f7a] text-[#3d1608]",

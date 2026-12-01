@@ -34,12 +34,13 @@ const TONES: Record<SceneFamily, { label: string; group: string; on: string; off
     off: "scale-100 hover:bg-pink-200/10 focus-visible:bg-pink-200/10",
     count: "text-pink-100/75",
   },
+  // The birthday letter lands on a light, papery page, so its bar is light too.
   birthday: {
-    label: "text-orange-100/55",
-    group: "border-orange-200/15 bg-white/4 shadow-[inset_0_1px_0_rgba(255,226,200,0.08)]",
-    on: "scale-105 bg-orange-300/20 shadow-[inset_0_0_0_1px_rgba(255,184,140,0.6),0_0_18px_-4px_rgba(255,170,110,0.6)]",
-    off: "scale-100 hover:bg-orange-200/10 focus-visible:bg-orange-200/10",
-    count: "text-orange-100/75",
+    label: "text-[#8a5a3c]/70",
+    group: "border-[#e6c7a4]/80 bg-white/65 shadow-[0_8px_24px_-14px_rgba(150,80,40,0.45)]",
+    on: "scale-105 bg-[#ffdcbc] shadow-[inset_0_0_0_1px_rgba(226,146,90,0.7),0_0_16px_-4px_rgba(255,170,110,0.7)]",
+    off: "scale-100 hover:bg-[#fff1e2] focus-visible:bg-[#fff1e2]",
+    count: "text-[#8a4a2c]/80",
   },
 };
 

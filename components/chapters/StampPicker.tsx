@@ -13,7 +13,7 @@ export const DAYLIGHT_POSTER = "linear-gradient(180deg, #fde7ef 0%, #f9cddb 100%
 
 export const posterFor = (id: SceneId) => {
   const s = SCENES.find((x) => x.id === id)!;
-  return s.daylight ? DAYLIGHT_POSTER : FAMILIES[s.family].backdrop;
+  return s.daylight ? DAYLIGHT_POSTER : (FAMILIES[s.family].poster ?? FAMILIES[s.family].backdrop);
 };
 
 /** A slight, fixed tilt per stamp, so the row looks laid down by hand. */

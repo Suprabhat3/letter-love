@@ -112,9 +112,13 @@ export default function CardView({ card }: { card: PublicCard }) {
   // The theme's ambient blobs are tuned for its light wash; over the night
   // backdrop at full strength they mix into a muddy olive. Dimmed, they read
   // as warm glow on the horizon instead.
+  // A family that brings its own ambience (the birthday balloons) replaces
+  // the old template's decor and blobs rather than piling on top of them.
   const stageTheme = useMemo(
     () =>
-      scene
+      look?.Ambience
+        ? { ...theme, ambient: { ...theme.ambient, enabled: false }, decor: [] }
+        : scene
         ? {
             ...theme,
             ambient: {
@@ -123,7 +127,7 @@ export default function CardView({ card }: { card: PublicCard }) {
             },
           }
         : theme,
-    [scene, theme],
+    [scene, theme, look],
   );
 
   const letter = (
@@ -260,6 +264,7 @@ export default function CardView({ card }: { card: PublicCard }) {
       phase={phase}
       // The scene ends on a night sky; the page it hands over to should too.
       backdrop={look?.backdrop}
+      ambience={look?.Ambience ? <look.Ambience seed={card.id} /> : undefined}
     >
       {scene && look ? (
         <SceneGate

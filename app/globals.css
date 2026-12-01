@@ -2817,3 +2817,69 @@ h6 {
     translate: 18px -14px;
   }
 }
+
+/* The birthday letter's page: balloons rising past, confetti drifting down
+   (components/card/scenes/BirthdayAmbience.tsx). With reduced motion they
+   hang where they are. */
+.ll-bday-balloon {
+  will-change: transform;
+}
+
+.ll-bday-sway {
+  transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ll-bday-balloon {
+    animation: ll-bday-rise linear infinite both;
+  }
+
+  .ll-bday-sway {
+    animation: ll-bday-sway ease-in-out infinite alternate;
+  }
+
+  .ll-bday-fleck {
+    animation: ll-bday-fall linear infinite both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ll-bday-balloon {
+    top: var(--rest);
+  }
+
+  .ll-bday-fleck {
+    top: var(--rest);
+    transform: rotate(var(--spin));
+  }
+}
+
+@keyframes ll-bday-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(var(--dx, 0px), calc(-100svh - 100% - 2rem), 0);
+  }
+}
+
+@keyframes ll-bday-sway {
+  from {
+    transform: rotate(calc(var(--sway, 4deg) * -1));
+  }
+
+  to {
+    transform: rotate(var(--sway, 4deg));
+  }
+}
+
+@keyframes ll-bday-fall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  to {
+    transform: translate3d(var(--dx, 0px), calc(100svh + 2rem), 0) rotate(var(--spin, 360deg));
+  }
+}

@@ -75,7 +75,7 @@ export default function StoryShareButton({
             : tone === "confession"
               ? "border-pink-200/20 bg-white/5 text-pink-100/70 hover:bg-white/10 hover:text-pink-50"
               : tone === "birthday"
-                ? "border-orange-200/20 bg-white/5 text-orange-100/70 hover:bg-white/10 hover:text-orange-50"
+                ? "border-[#e2b98f]/70 bg-white/60 text-[#8a4a2c]/80 hover:bg-white/90 hover:text-[#6b3520]"
             : "border-foreground/10 bg-white/60 text-foreground/60 hover:bg-white/90 hover:text-foreground/80"
       }`}
     >

@@ -26,9 +26,9 @@ const TONES: Record<SceneFamily, { button: string; emoji: string; note: string }
   },
   birthday: {
     button:
-      "bg-linear-to-r from-[#ffe2b8] via-[#ffb98a] to-[#f78f7a] text-[#3d1608] shadow-[0_0_40px_-8px_rgba(255,170,110,0.75)] pointer-fine:hover:shadow-[0_0_56px_-6px_rgba(255,170,110,0.9)]",
+      "bg-linear-to-r from-[#ffe2b8] via-[#ffb98a] to-[#f78f7a] text-[#3d1608] shadow-[0_14px_34px_-12px_rgba(214,110,70,0.6)] pointer-fine:hover:shadow-[0_18px_44px_-12px_rgba(214,110,70,0.75)]",
     emoji: "🎂",
-    note: "text-orange-100/45",
+    note: "text-[#8a5a3c]/60",
   },
 };
 
