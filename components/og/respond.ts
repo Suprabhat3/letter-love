@@ -15,11 +15,23 @@ export async function crawlerFriendly(
   image: Response,
   { maxAgeSec = 3600 }: { maxAgeSec?: number } = {},
 ): Promise<Response> {
-  const body = await image.arrayBuffer();
-  return new Response(body, {
+  const png = Buffer.from(await image.arrayBuffer());
+  // Satori only writes PNG, and a painted scene as PNG is ~2 MB: past what
+  // WhatsApp will show. As JPEG it is ~150 KB. If sharp cannot load (it is a
+  // native module), the PNG still goes out.
+  let body: Uint8Array = png;
+  let type = image.headers.get("Content-Type") ?? "image/png";
+  try {
+    const { default: sharp } = await import("sharp");
+    body = await sharp(png).jpeg({ quality: 84, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
+    type = "image/jpeg";
+  } catch {
+    /* Keep the PNG. */
+  }
+  return new Response(body as BodyInit, {
     status: image.status,
     headers: {
-      "Content-Type": image.headers.get("Content-Type") ?? "image/png",
+      "Content-Type": type,
       "Content-Length": String(body.byteLength),
       "Cache-Control": `public, max-age=${maxAgeSec}, s-maxage=${maxAgeSec}, stale-while-revalidate=604800`,
     },

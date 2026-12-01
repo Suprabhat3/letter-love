@@ -5,6 +5,8 @@ import { diwaliOgImage } from "@/components/og/DiwaliOg";
 import { loveOgImage } from "@/components/og/LoveOg";
 import { confessionOgImage } from "@/components/og/ConfessionOg";
 import { crawlerFriendly } from "@/components/og/respond";
+import { SCENE_OG } from "@/components/og/scenes";
+import { scenesForTemplate } from "@/lib/scenes";
 
 // Route segment config
 export const alt = "LetterLove Card Preview";
@@ -12,7 +14,8 @@ export const size = {
   width: 1200,
   height: 630,
 };
-export const contentType = "image/png";
+// crawlerFriendly re-encodes the PNG Satori writes as JPEG (sharp).
+export const contentType = "image/jpeg";
 
 // This route runs in its own Satori bundle. It calls getPublicCard directly
 // rather than through the React.cache()'d wrapper in page.tsx — that cache
@@ -48,6 +51,17 @@ export default async function Image({
       </div>,
       { ...size },
     ), { maxAgeSec: 60 });
+  }
+
+  // A painted opening previews as itself: the card's own scene, with the
+  // names in it. (Only a scene the template still offers, as on the card.)
+  const scene = scenesForTemplate(card.templateId).some((s) => s.id === card.style.scene)
+    ? card.style.scene
+    : undefined;
+  const sceneOg = scene ? SCENE_OG[scene] : undefined;
+  if (sceneOg) {
+    const image = await sceneOg(card, size).catch(() => null);
+    if (image) return crawlerFriendly(image);
   }
 
   // Diwali, Love Letter and Finally Saying It have their own previews: the scene and envelope
