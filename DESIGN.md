@@ -1,5 +1,12 @@
 # LetterLove — Design System
 
+## Dashboard
+
+The signed-in collection uses a neutral workspace with Inter, fine dividers,
+charcoal actions and restrained rose accents. Keep the letter list compact,
+with preview and sharing visible at every width. Reserve the illustrated
+storybook treatment below for public pages and letter experiences.
+
 > Status: **v0.6**: hero and chapters 2–3 approved; chapters 4 and 5 (with the footer) built, awaiting review. Anything marked
 > **[OPEN]** is not decided yet. Decisions are recorded in the
 > [Decision log](#decision-log) at the bottom, newest first.

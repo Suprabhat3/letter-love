@@ -49,8 +49,7 @@ export async function getUserCards(userId: string): Promise<SharedCard[]> {
     .order("created_at", { ascending: false });
 
   if (error || !data) {
-    console.error("Error fetching user cards:", error);
-    return [];
+    throw error ?? new Error("Missing card data");
   }
 
   return data as SharedCard[];
