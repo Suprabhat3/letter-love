@@ -38,15 +38,18 @@ interface ShareModalProps {
   isOpen: boolean;
   onClose: () => void;
   shareUrl: string;
+  garden?: boolean;
 }
 
 export default function ShareModal({
   isOpen,
   onClose,
   shareUrl,
+  garden = false,
 }: ShareModalProps) {
   const [copied, setCopied] = useState(false);
-  const shareText = `I wrote a letter for you... 💌\n${shareUrl}`;
+  const invitation = garden ? "Come plant a wish in my New Year garden 🌱" : "I wrote a letter for you... 💌";
+  const shareText = invitation + "\n" + shareUrl;
   const encodedText = encodeURIComponent(shareText);
   const encodedUrl = encodeURIComponent(shareUrl);
 
@@ -69,7 +72,7 @@ export default function ShareModal({
       icon: Send,
       color: "bg-blue-400 hover:bg-blue-500",
       url: `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(
-        "I wrote a letter for you... 💌",
+        invitation,
       )}`,
     },
     {
@@ -78,7 +81,7 @@ export default function ShareModal({
       color:
         "bg-black hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200",
       url: `https://x.com/intent/tweet?text=${encodeURIComponent(
-        "I wrote a letter for you... 💌",
+        invitation,
       )}&url=${encodedUrl}`,
     },
     {
@@ -91,7 +94,7 @@ export default function ShareModal({
       name: "Email",
       icon: Mail,
       color: "bg-gray-500 hover:bg-gray-600",
-      url: `mailto:?subject=A%20letter%20for%20you&body=${encodedText}`,
+      url: `mailto:?subject=${garden ? "Our%20New%20Year%20garden" : "A%20letter%20for%20you"}&body=${encodedText}`,
     },
   ];
 
@@ -124,10 +127,10 @@ export default function ShareModal({
                 <Share2 size={32} />
               </div>
               <h2 className="text-2xl font-serif font-bold">
-                Share Your Letter
+                {garden ? "Share Your Garden" : "Share Your Letter"}
               </h2>
               <p className="text-muted-foreground mt-2">
-                Choose how you want to send your love
+                {garden ? "Send this link to everyone you want to invite" : "Choose how you want to send your love"}
               </p>
             </div>
 

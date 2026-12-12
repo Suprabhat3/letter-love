@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { cache } from "react";
 import { getPublicCard } from "@/lib/cards-server";
 import { getTemplateById } from "@/lib/templates";
+import WishGarden from "@/components/garden/WishGarden";
 import CardView from "@/components/card/CardView";
 import { notFound } from "next/navigation";
 
@@ -30,6 +31,12 @@ export async function generateMetadata({
   const template = getTemplateById(card.templateId);
   const recipient = card.content.recipientName || "Someone Special";
   const sender = card.content.senderName || "Someone";
+
+  if (card.templateId === "wish-garden") {
+    const title = card.content.gardenName || "The Garden of 2027";
+    const description = sender + " invites you to plant a wish for the New Year.";
+    return { title, description, openGraph: { title, description }, twitter: { card: "summary_large_image", title, description } };
+  }
 
   // Deliberately a teaser, never the letter body. The previous version put
   // `message.substring(0, 100)` here, so the WhatsApp link preview spoiled the
@@ -69,6 +76,10 @@ export default async function SharePage({ params }: PageProps) {
   // an unknown template id means a broken or tampered link, not a card.
   if (!getTemplateById(card.templateId)) {
     return notFound();
+  }
+
+  if (card.templateId === "wish-garden") {
+    return <WishGarden cardId={card.id} content={card.content} font={card.style.font} />;
   }
 
   return <CardView card={card} />;

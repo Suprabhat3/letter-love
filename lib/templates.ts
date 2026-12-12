@@ -243,6 +243,23 @@ export const templates: Template[] = [
     ],
   },
   {
+    id: "wish-garden",
+    name: "The Garden of 2027",
+    description: "One New Year link for everyone. Each person plants a wish.",
+    category: "festival",
+    emoji: "🌱",
+    tags: ["New Year", "Friends", "Family", "Group", "Everyone", "Garden", "2027"],
+    popularity: 5,
+    estimatedTime: "1 min",
+    previewText: "Come plant a wish in our New Year garden.",
+    colors: { primary: "#186452", secondary: "#aae7c8", accent: "#343164" },
+    fields: [
+      { name: "gardenName", label: "Name your garden", placeholder: "Our little corner of 2027", type: "text", required: true },
+      { name: "senderName", label: "Your name", placeholder: "Aanya", type: "text", required: true },
+      { name: "message", label: "Your New Year letter to everyone", placeholder: "To everyone who made this year a little kinder, thank you. Happy New Year!", type: "textarea", required: true },
+    ],
+  },
+  {
     id: "new-year",
     name: "New Year Wish",
     description: "Start their year with your words",

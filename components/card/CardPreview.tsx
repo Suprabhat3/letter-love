@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import type { Phase } from "@/lib/theme";
 import { resolveTheme } from "@/lib/theme";
@@ -23,6 +24,8 @@ export function demoContent(template: Template): CardContent {
   for (const field of template.fields) out[field.name] = field.placeholder;
   return out;
 }
+
+const WishGarden = dynamic(() => import("../garden/WishGarden"));
 
 export interface CardPreviewProps {
   templateId: string;
@@ -59,6 +62,8 @@ export default function CardPreview({
   const [phase, setPhase] = useState<Phase>(
     interactive && theme.interaction.kind !== "none" ? "pre" : "post",
   );
+
+  if (templateId === "wish-garden") return <WishGarden content={content} font={font} />;
 
   if (scene && isStationery(scene)) {
     return <div className={variant === "panel" ? "[--scene-height:420px]" : ""}>

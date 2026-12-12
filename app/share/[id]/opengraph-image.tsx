@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getPublicCard } from "@/lib/cards-server";
 import { resolveColor, resolveTheme } from "@/lib/theme";
@@ -51,6 +53,23 @@ export default async function Image({
       </div>,
       { ...size },
     ), { maxAgeSec: 60 });
+  }
+
+  if (card.templateId === "wish-garden") {
+    const sky = await readFile(join(process.cwd(), "public/openings/garden.jpg"), "base64");
+    return crawlerFriendly(new ImageResponse(
+      <div style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center",
+        backgroundImage: "url(data:image/jpeg;base64," + sky + ")", backgroundSize: "cover", color: "#fff2cb" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+          width: "100%", height: "100%", backgroundColor: "rgba(6,14,44,0.4)" }}>
+          <div style={{ fontSize: 30, letterSpacing: 7 }}>NEW YEAR 2027</div>
+          <div style={{ fontSize: 74, maxWidth: 1030, textAlign: "center", margin: "24px 0" }}>
+            {(card.content.gardenName || "Our garden").slice(0, 45)}
+          </div>
+          <div style={{ fontSize: 40 }}>Come plant a wish</div>
+        </div>
+      </div>, size,
+    ));
   }
 
   // A painted opening previews as itself: the card's own scene, with the

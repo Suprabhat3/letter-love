@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpDown, ChevronDown, Eye, LogOut, Mail, Heart, MailOpen,
-  PenLine, Plus, Search, Share2, Trash2,
+  PenLine, Plus, Search, Share2, Sprout, Trash2,
 } from "lucide-react";
 import ShareModal from "@/components/ShareModal";
 import { useAuth } from "@/lib/auth-context";
@@ -22,12 +22,13 @@ const filters = ["All", "Unopened", "Opened", "Replied"] as const;
 
 function describe(card: SharedCard) {
   const content = readCardContent(card.data);
+  const garden = card.template_id === "wish-garden";
   const template = getTemplateById(card.template_id);
-  const name = content.recipientName;
+  const name = garden ? content.gardenName : content.recipientName;
   const title = name?.trim() || template?.name || "Untitled letter";
   const excerpt = content.message || content.reason || template?.name;
   return {
-    card, title, excerpt, template: template?.name,
+    card, garden, title, excerpt, template: template?.name,
     search: [title, excerpt, template?.name, content.recipientName].join(" ").toLowerCase(),
   };
 }
@@ -97,7 +98,7 @@ function Collection({ userId }: { userId: string }) {
   if (sort === "name") visible.sort((a, b) => a.title.localeCompare(b.title));
 
   const opens = letters.reduce((sum, { card }) => sum + (card.view_count ?? 0), 0);
-  const recipients = new Set(letters
+  const recipients = new Set(letters.filter(l => !l.garden)
     .map(l => readCardContent(l.card.data).recipientName?.trim()).filter(Boolean)).size;
   const weekAgo = new Date();
   weekAgo.setDate(weekAgo.getDate() - 7);
@@ -175,7 +176,7 @@ function Collection({ userId }: { userId: string }) {
         </>
       )}
       <ShareModal key={sharing?.card.id} isOpen={!!sharing} onClose={() => setSharing(null)}
-        shareUrl={sharing ? getShareUrl(sharing.card.id) : ""} />
+        shareUrl={sharing ? getShareUrl(sharing.card.id) : ""} garden={sharing?.garden} />
       {removing && (
         <DeleteDialog letter={removing} userId={userId} close={() => setRemoving(null)}
           onDeleted={() => setCards(rows => rows?.filter(row => row.id !== removing.card.id) ?? null)} />
@@ -189,22 +190,22 @@ function LetterRow({ letter, onShare, onDelete }: {
   onShare: () => void;
   onDelete: () => void;
 }) {
-  const { card, title, excerpt } = letter;
+  const { card, title, garden, excerpt } = letter;
   const href = "/share/" + card.id;
   const opens = card.view_count ?? 0;
   const people = card.unique_view_count ?? 0;
   const replies = card.reply_count ?? 0;
   const reactions = Object.entries(readReactionCounts(card.reaction_counts))
     .filter(([, count]) => (count ?? 0) > 0);
-  const Icon = opens ? MailOpen : Mail;
-  const reminder = "Maine tumhare liye kuch likha hai 💌 ";
+  const Icon = garden ? Sprout : opens ? MailOpen : Mail;
+  const reminder = garden ? "Come plant a wish in my New Year garden 🌱 " : "Maine tumhare liye kuch likha hai 💌 ";
   const date = new Date(card.created_at);
 
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4 md:grid-cols-[minmax(0,1fr)_11rem_5rem_auto] md:py-5">
       <Link href={href} target="_blank" rel="noopener" aria-label={"Preview " + title}
         className="group flex min-w-0 items-center gap-3 rounded-md">
-        <Icon size={23} strokeWidth={1.6} className={opens ? "shrink-0 text-zinc-500" : "shrink-0 text-rose-600"} />
+        <Icon size={23} strokeWidth={1.6} className={garden ? "shrink-0 text-emerald-700" : opens ? "shrink-0 text-zinc-500" : "shrink-0 text-rose-600"} />
         <div className="min-w-0">
           <p className="truncate text-[15px] font-semibold group-hover:underline underline-offset-4">{title}{letter.template && letter.template !== title && <span className="ml-2 text-xs font-normal text-zinc-600">{letter.template}</span>}</p>
           {excerpt && excerpt !== title && <p className="mt-1 truncate text-sm text-zinc-600">{excerpt}</p>}

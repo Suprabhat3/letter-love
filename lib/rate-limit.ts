@@ -39,6 +39,7 @@ export const LIMITS = {
   // These caps only exist to make a scripted loop expensive.
   card_view: 1000,
   card_react: 500,
+  garden_plant: 500,
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;
@@ -56,6 +57,7 @@ const MESSAGES: Record<LimitKind, string> = {
   ai_letter:
     "You have written a lot of letters with AI today. Please try again tomorrow.",
   card_view: "Too many requests from your network. Please try again later.",
+  garden_plant: "Too many requests from your network. Please try again later.",
   card_react: "Too many requests from your network. Please try again later.",
 };
 

@@ -125,7 +125,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
   // filled and the fields are tucked behind "Edit details"; the preview is
   // what they review. Editing an existing card is always the full form.
   const [modeState, setMode] = useState<"choose" | "ai" | "manual">(() =>
-    editId || !letterField ? "manual" : "choose",
+    id === "wish-garden" || editId || !letterField ? "manual" : "choose",
   );
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -491,6 +491,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
         onClose={() =>
           router.push(user ? "/dashboard" : "/auth?redirect=%2Fdashboard")
         }
+        garden={id === "wish-garden"}
         shareUrl={createdCardLink}
       />
 
@@ -737,7 +738,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
 
               {mode === "manual" && (
                 <>
-                  {letterField && (
+                  {id !== "wish-garden" && letterField && (
                     <button
                       type="button"
                       onClick={openInterview}
@@ -762,6 +763,18 @@ export default function TemplateEditorPage({ params }: PageProps) {
 
               {mode !== "choose" && (
                 <>
+              {id === "new-year" && !editId && (
+                <Link href="/templates/wish-garden" className="mt-6 block rounded-2xl bg-[#153e40] p-4 text-amber-50">
+                  <span className="block font-serif text-xl">Sharing with everyone?</span>
+                  <span className="text-sm">Create one garden where each visitor plants a New Year wish →</span>
+                </Link>
+              )}
+              {id === "wish-garden" && (
+                <p className="my-5 rounded-xl bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950">
+                  Share one link with everyone. Anyone with it can read your letter and plant a flower.
+                  The preview is a practice garden. Your shared garden starts empty.
+                </p>
+              )}
               {/* Opening experience — only for templates that have scenes. */}
               {sceneOptions.length > 0 && (
                 <div className="mt-8">
@@ -919,7 +932,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
             className="lg:sticky lg:top-24 self-start"
           >
             <div className="relative overflow-hidden rounded-3xl border border-white/60 shadow-2xl">
-              <div className="absolute top-4 right-4 z-20">
+              <div className={id === "wish-garden" ? "hidden" : "absolute top-4 right-4 z-20"}>
                 <span className="px-3 py-1 bg-black/5 text-foreground/60 text-[10px] font-bold tracking-widest uppercase rounded-full border border-black/5">
                   Live Preview
                 </span>
