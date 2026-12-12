@@ -37,6 +37,8 @@ import {
   ChevronDown,
   RefreshCw,
 } from "lucide-react";
+import BridgeMaker from "@/components/BridgeMaker";
+import { readPath } from "@/lib/bridge";
 import { defaultSceneFor, isSceneId, scenesForTemplate, type SceneId } from "@/lib/scenes";
 
 const ScenePlayer = dynamic(() => import("@/components/card/scenes/ScenePlayer"), {
@@ -317,6 +319,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
     // anonymously and the signup ask comes after the share succeeds, when it
     // reads as a benefit rather than a toll.
     const missing = validateForm();
+    if (scene === "between-us" && !readPath(formData.bridgePath)) missing.push("your half of the bridge");
     if (missing.length > 0) {
       // In the AI view the fields are collapsed; open them so the missing
       // one is actually visible.
@@ -332,7 +335,12 @@ export default function TemplateEditorPage({ params }: PageProps) {
       envelope: { enabled: envelope },
       ...(scene ? { scene } : {}),
     };
-    const payload = writeCardData(formData, style);
+    const content = { ...formData };
+    if (scene !== "between-us") {
+      delete content.bridgePath;
+      delete content.bridgeCoat;
+    }
+    const payload = writeCardData(content, style);
 
     try {
       let resultId = "";
@@ -492,6 +500,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
           scene={scene}
           to={previewContent.recipientName ?? ""}
           from={previewContent.senderName ?? ""}
+          bridge={{ path: formData.bridgePath, coat: formData.bridgeCoat }}
           year={previewContent.years}
           wish={previewContent.wish}
           age={previewContent.age}
@@ -809,6 +818,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
                       </span>
                     </button>
                   </div>
+                  {scene === "between-us" && <BridgeMaker data={formData} change={handleInputChange} />}
                   {scene && (
                     <button
                       type="button"

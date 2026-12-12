@@ -16,6 +16,7 @@ export interface ScenePlayerProps {
   scene: SceneId;
   to: string;
   from: string;
+  bridge?: SceneIO["bridge"];
   year?: string;
   wish?: string;
   age?: string;
@@ -74,7 +75,7 @@ export default function ScenePlayer(props: ScenePlayerProps) {
   return <CanvasPlayer {...props} scene={props.scene} />;
 }
 
-function CanvasPlayer({ scene, to, from, wish, year, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
+function CanvasPlayer({ scene, to, from, wish, bridge, year, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
   const [own] = useState(() => (shared ? null : new Sound()));
   const sound = shared ?? own!;
   const [muted, setMuted] = useState(() => {
@@ -157,6 +158,7 @@ function CanvasPlayer({ scene, to, from, wish, year, age, seed, onDone, readLabe
     to,
     from,
     wish,
+    bridge,
     year,
     age,
     seed,
@@ -176,7 +178,7 @@ function CanvasPlayer({ scene, to, from, wish, year, age, seed, onDone, readLabe
         leaving ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      <SceneCanvas key={scene} factory={FACTORIES[scene]} io={io} label={`${meta.name}: ${meta.blurb}`} />
+      <SceneCanvas key={scene} factory={FACTORIES[scene]} io={io} label={scene === "between-us" ? "Somewhere Between Us. " + hint : `${meta.name}: ${meta.blurb}`} />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 md:p-6">
         <p
@@ -189,7 +191,7 @@ function CanvasPlayer({ scene, to, from, wish, year, age, seed, onDone, readLabe
         <div className="pointer-events-auto relative flex items-center gap-2">
           {/* Sound is opt-in and inaudible until the first touch, so say it
               exists — briefly, under the button, then get out of the way. */}
-          {soundTip && (
+          {soundTip && scene !== "between-us" && (
             <span className="ll-rise-in pointer-events-none absolute right-0 top-full mt-2 whitespace-nowrap rounded-full bg-black/40 px-3 py-1 text-[11px] tracking-wide text-amber-100/75 backdrop-blur-sm">
               {muted ? "Sound is off · tap to turn on" : "Best with sound 🔊"}
             </span>

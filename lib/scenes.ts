@@ -12,6 +12,7 @@ export function isStationery(id: SceneId | undefined): id is StationeryId {
 }
 
 export type SceneId =
+  | "between-us"
   | "midnight"
   | "first-light"
   | StationeryId
@@ -63,6 +64,13 @@ export const SCENES: readonly SceneOption[] = [
     name: "First Light",
     emoji: "🌄",
     blurb: "They lift the first sun of the year over snowy peaks and find your wish in the sky.",
+  },
+  {
+    id: "between-us",
+    family: "new-year",
+    name: "Somewhere Between Us",
+    emoji: "🌉",
+    blurb: "Draw half a bridge between two floating islands. They hear your bell, send a paper plane and draw the rest.",
   },
   {
     id: "diya-chain",

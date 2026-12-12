@@ -175,7 +175,7 @@ export default function CardView({ card }: { card: PublicCard }) {
           className={`ll-rise-in font-serif text-lg italic ${look.loopTitleClass}`}
           style={delay(520)}
         >
-          {look.loopTitle}
+          {scene === "between-us" ? (counts["❤️"] ? "A heart tree is growing on the islands" : "Leave a heart to grow a tree on the islands") : look.loopTitle}
         </p>
       )}
 
@@ -185,6 +185,7 @@ export default function CardView({ card }: { card: PublicCard }) {
           cardId={card.id}
           initialCounts={counts}
           mine={mine}
+          onCounts={scene === "between-us" ? setCounts : undefined}
           tone={painted ? undefined : family}
           meToo={family === "confession"}
         />
@@ -263,7 +264,7 @@ export default function CardView({ card }: { card: PublicCard }) {
       seed={card.id}
       phase={phase}
       // The scene ends on a night sky; the page it hands over to should too.
-      backdrop={look?.backdrop}
+      backdrop={scene === "between-us" ? "linear-gradient(#09113266, #091132bb), url(/openings/bridge-sky.webp) center / cover" : look?.backdrop}
       ambience={look?.Ambience ? <look.Ambience seed={card.id} /> : undefined}
     >
       {scene && look ? (
@@ -273,6 +274,7 @@ export default function CardView({ card }: { card: PublicCard }) {
           to={content.recipientName?.trim() ?? ""}
           from={content.senderName?.trim() ?? ""}
           message={content.message?.trim() || look.messageFallback}
+          bridge={{ persist: true, path: content.bridgePath, coat: content.bridgeCoat, planted: Boolean(counts["❤️"]) }}
           year={content.years}
           wish={content.wish}
           age={content.age}

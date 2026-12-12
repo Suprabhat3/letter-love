@@ -8,6 +8,7 @@ import { sceneFamily, type SceneId } from "@/lib/scenes";
 import { track } from "@/lib/analytics";
 import SceneLetter from "./SceneLetter";
 import LetterCeremony from "./LetterCeremony";
+import type { SceneIO } from "./engine";
 import { FAMILIES } from "./families";
 import { Sound } from "./sound";
 import { Volume2, VolumeX } from "lucide-react";
@@ -40,6 +41,7 @@ export interface SceneGateProps {
   to: string;
   from: string;
   message: string;
+  bridge?: SceneIO["bridge"];
   year?: string;
   wish?: string;
   /** Birthday cards: "Turning …". */
@@ -65,7 +67,7 @@ export interface SceneGateProps {
  * The letter is always in the DOM (crawlers, screen readers), just invisible
  * until its stage.
  */
-export default function SceneGate({ scene, cardId, to, from, message, wish, year, age, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
+export default function SceneGate({ scene, cardId, to, from, message, wish, bridge, year, age, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
   const look = FAMILIES[sceneFamily(scene)];
   // A family with recorded music keeps one Sound across the scene, the letter
   // and any replay, so the scene's song can crossfade into the card's.
@@ -214,13 +216,13 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, year
         </>
       )}
 
-      {stage === "read" && !reduceMotion && (
+      {stage === "read" && (!reduceMotion || scene === "between-us") && (
         <button
           type="button"
           onClick={replay}
           className={`ll-rise-in mt-5 rounded-full border px-4 py-1.5 text-xs font-medium shadow-sm backdrop-blur-sm transition-[background-color,transform] duration-200 ease-out-strong active:scale-[0.97] ${look.replayClass}`}
         >
-          {look.replay}
+          {scene === "between-us" ? "Return to the islands" : look.replay}
         </button>
       )}
 
@@ -245,6 +247,7 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, year
             to={to}
             from={from}
             wish={wish}
+            bridge={bridge}
             year={year}
             age={age}
             seed={cardId}

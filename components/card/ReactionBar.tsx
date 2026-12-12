@@ -61,6 +61,7 @@ export interface ReactionBarProps {
   tone?: SceneFamily;
   /** Lead with the confession's own answer, "Me too 🫣". */
   meToo?: boolean;
+  onCounts?: (counts: ReactionCounts) => void;
 }
 
 /** One throwaway emoji drifting off a tapped button. */
@@ -89,6 +90,7 @@ export default function ReactionBar({
   mine,
   tone,
   meToo = false,
+  onCounts,
 }: ReactionBarProps) {
   const [counts, setCounts] = useState<ReactionCounts>(initialCounts);
   const [active, setActive] = useState<ReadonlySet<string>>(
@@ -147,6 +149,7 @@ export default function ReactionBar({
         // The server is the truth: another viewer may have reacted between the
         // render and this tap.
         setCounts(result.counts);
+        onCounts?.(result.counts);
         setActive((prev) => {
           const next = new Set(prev);
           if (result.active) next.add(emoji);
@@ -171,7 +174,7 @@ export default function ReactionBar({
         return next;
       });
     },
-    [active, addFly, cardId, counts, pending],
+    [active, addFly, cardId, counts, pending, onCounts],
   );
 
   const total = totalReactions(counts);

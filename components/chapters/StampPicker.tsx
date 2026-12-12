@@ -12,6 +12,7 @@ export const FAMILY_LABEL: Record<SceneFamily, string> = { love: "Love", confess
 export const DAYLIGHT_POSTER = "linear-gradient(180deg, #fde7ef 0%, #f9cddb 100%)";
 
 export const posterFor = (id: SceneId) => {
+  if (id === "between-us") return "url(/openings/bridge-sky.webp) center / cover";
   if (id === "midnight" || id === "first-light") return `url(/og/${id}.jpg) center / cover`;
   const s = SCENES.find((x) => x.id === id)!;
   return s.daylight ? DAYLIGHT_POSTER : (FAMILIES[s.family].poster ?? FAMILIES[s.family].backdrop);
