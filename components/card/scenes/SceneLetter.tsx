@@ -70,6 +70,7 @@ export interface SceneLetterProps {
   petName?: string;
   /** Birthday cards: shown by skins with a letterhead. */
   age?: string;
+  year?: string;
   message: string;
   /** The framed line under the message (Diwali's wish, love's memory). */
   extra?: string;
@@ -83,7 +84,7 @@ export interface SceneLetterProps {
 }
 
 const SceneLetter = forwardRef<HTMLDivElement, SceneLetterProps>(function SceneLetter(
-  { skin, to, from, petName, age, message, extra, bodyFont, mode, onStreamEnd, className = "", style },
+  { skin, to, from, petName, age, year, message, extra, bodyFont, mode, onStreamEnd, className = "", style },
   ref,
 ) {
   const blocks = useMemo(
@@ -171,7 +172,7 @@ const SceneLetter = forwardRef<HTMLDivElement, SceneLetterProps>(function SceneL
         style={{ borderRadius: skin.radius }}
       >
         <Paper />
-        {Letterhead && <Letterhead age={age} />}
+        {Letterhead && <Letterhead age={age} year={year} />}
 
         {/* The text a screen reader gets, whole, from the start. */}
         <p className="sr-only">{plain}</p>

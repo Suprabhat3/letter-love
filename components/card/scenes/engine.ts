@@ -25,6 +25,7 @@ export interface Stage {
 export interface SceneIO {
   to: string;
   from: string;
+  year?: string;
   wish?: string;
   /** "Turning …" from a birthday card, as typed (may be empty or not a number). */
   age?: string;

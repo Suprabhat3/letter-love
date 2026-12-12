@@ -7,8 +7,11 @@ import type { SceneOg } from "../ogArt";
 import { wishOg, surpriseOg, balloonsOg, dandelionOg } from "./birthday";
 import { cafeOg, draftsOg, trainOg, butterfliesOg } from "./confession";
 import { ribbonOg, paperBoatOg } from "./love";
+import { newYearOg } from "./newYear";
 
 export const SCENE_OG: Partial<Record<SceneId, SceneOg>> = {
+  midnight: newYearOg("midnight"),
+  "first-light": newYearOg("first-light"),
   "make-a-wish": wishOg,
   surprise: surpriseOg,
   "balloon-release": balloonsOg,

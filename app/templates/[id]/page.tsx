@@ -492,6 +492,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
           scene={scene}
           to={previewContent.recipientName ?? ""}
           from={previewContent.senderName ?? ""}
+          year={previewContent.years}
           wish={previewContent.wish}
           age={previewContent.age}
           letter={{ message: previewContent.message, extra: scene === "ribbon-bundle" ? previewContent.memory : previewContent.since,

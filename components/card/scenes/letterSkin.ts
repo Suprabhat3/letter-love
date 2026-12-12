@@ -26,7 +26,7 @@ export interface LetterSkin {
    */
   Paper: ComponentType<{ back?: boolean }>;
   /** Drawn over the paper at the top of the letter (not folded by the ceremony). */
-  Letterhead?: ComponentType<{ age?: string }>;
+  Letterhead?: ComponentType<{ age?: string; year?: string }>;
   /** Side and bottom padding when the stationery has a painted border, px. */
   pad?: { x: number; bottom: number };
 

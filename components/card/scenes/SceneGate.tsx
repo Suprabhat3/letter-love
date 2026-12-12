@@ -40,7 +40,7 @@ export interface SceneGateProps {
   to: string;
   from: string;
   message: string;
-  /** Handed to the scene (the lanterns carry it). */
+  year?: string;
   wish?: string;
   /** Birthday cards: "Turning …". */
   age?: string;
@@ -65,7 +65,7 @@ export interface SceneGateProps {
  * The letter is always in the DOM (crawlers, screen readers), just invisible
  * until its stage.
  */
-export default function SceneGate({ scene, cardId, to, from, message, wish, age, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
+export default function SceneGate({ scene, cardId, to, from, message, wish, year, age, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
   const look = FAMILIES[sceneFamily(scene)];
   // A family with recorded music keeps one Sound across the scene, the letter
   // and any replay, so the scene's song can crossfade into the card's.
@@ -192,6 +192,7 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, age,
         from={from}
         petName={petName}
         age={age}
+        year={year}
         message={message}
         extra={extra}
         bodyFont={bodyFont}
@@ -244,6 +245,7 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, age,
             to={to}
             from={from}
             wish={wish}
+            year={year}
             age={age}
             seed={cardId}
             sound={sound ?? undefined}

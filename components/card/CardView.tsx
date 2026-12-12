@@ -273,6 +273,7 @@ export default function CardView({ card }: { card: PublicCard }) {
           to={content.recipientName?.trim() ?? ""}
           from={content.senderName?.trim() ?? ""}
           message={content.message?.trim() || look.messageFallback}
+          year={content.years}
           wish={content.wish}
           age={content.age}
           // Diwali frames the wish under the message; a love letter, the

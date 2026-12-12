@@ -1,5 +1,6 @@
 import type { SceneFamily } from "@/lib/scenes";
 import type { LetterSkin } from "./letterSkin";
+import { newYearSkin } from "./skinNewYear";
 import { diwaliSkin } from "./skinDiwali";
 import { loveSkin } from "./skinLove";
 import { notebookSkin } from "./skinNotebook";
@@ -152,4 +153,20 @@ const birthday: FamilyLook = {
   ctaGlow: "255 170 110",
 };
 
-export const FAMILIES: Record<SceneFamily, FamilyLook> = { diwali, love, confession, birthday };
+const newYear: FamilyLook = {
+  ...diwali,
+  skin: newYearSkin,
+  drone: "pad",
+  backdrop: "linear-gradient(#07163180, #071631dd), url(/og/midnight.jpg) center / cover, #071631",
+  title: (from) => from ? "A New Year letter from " + from : "A New Year letter for you",
+  messageFallback: "Happy New Year. I'm glad you're in mine.",
+  caption: () => "Opening your New Year letter…",
+  replay: "Welcome the year again",
+  loopTitle: "Send a wish back",
+  loopPanel: "border-amber-200/25 bg-[#091931]/90 shadow-xl",
+  replayClass: "border-sky-100/25 bg-sky-950/60 text-sky-100",
+  sceneTitleClass: "text-amber-50/90",
+  ctaGhost: "border-white/25 bg-[#071631]/75 text-amber-50",
+};
+
+export const FAMILIES: Record<SceneFamily, FamilyLook> = { "new-year": newYear, diwali, love, confession, birthday };

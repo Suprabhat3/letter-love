@@ -6,12 +6,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SCENES, type SceneFamily, type SceneId } from "@/lib/scenes";
 import { FAMILIES } from "@/components/card/scenes/families";
 
-export const FAMILY_ORDER: SceneFamily[] = ["love", "confession", "birthday", "diwali"];
-export const FAMILY_LABEL: Record<SceneFamily, string> = { love: "Love", confession: "Confession", birthday: "Birthday", diwali: "Diwali" };
+export const FAMILY_ORDER: SceneFamily[] = ["love", "confession", "birthday", "new-year", "diwali"];
+export const FAMILY_LABEL: Record<SceneFamily, string> = { love: "Love", confession: "Confession", birthday: "Birthday", "new-year": "New Year", diwali: "Diwali" };
 /** Poster for the bright (daylight) scenes; the night ones use their family's backdrop. */
 export const DAYLIGHT_POSTER = "linear-gradient(180deg, #fde7ef 0%, #f9cddb 100%)";
 
 export const posterFor = (id: SceneId) => {
+  if (id === "midnight" || id === "first-light") return `url(/og/${id}.jpg) center / cover`;
   const s = SCENES.find((x) => x.id === id)!;
   return s.daylight ? DAYLIGHT_POSTER : (FAMILIES[s.family].poster ?? FAMILIES[s.family].backdrop);
 };

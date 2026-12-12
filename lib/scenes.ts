@@ -12,6 +12,8 @@ export function isStationery(id: SceneId | undefined): id is StationeryId {
 }
 
 export type SceneId =
+  | "midnight"
+  | "first-light"
   | StationeryId
   | "cafe-note"
   | "diya-chain"
@@ -34,7 +36,7 @@ export type SceneId =
  * Which set a scene belongs to. Everything around the canvas — the letter's
  * stationery, the envelope, the page it hands over to — follows the family.
  */
-export type SceneFamily = "diwali" | "love" | "confession" | "birthday";
+export type SceneFamily = "new-year" | "diwali" | "love" | "confession" | "birthday";
 
 export interface SceneOption {
   id: SceneId;
@@ -48,6 +50,20 @@ export interface SceneOption {
 }
 
 export const SCENES: readonly SceneOption[] = [
+  {
+    id: "midnight",
+    family: "new-year",
+    name: "Midnight in Venice",
+    emoji: "🎆",
+    blurb: "They start the last three seconds of the year. At midnight, fireworks bloom over the canal around their name.",
+  },
+  {
+    id: "first-light",
+    family: "new-year",
+    name: "First Light",
+    emoji: "🌄",
+    blurb: "They lift the first sun of the year over snowy peaks and find your wish in the sky.",
+  },
   {
     id: "diya-chain",
     family: "diwali",
@@ -177,6 +193,7 @@ export const SCENES: readonly SceneOption[] = [
 
 /** Which templates offer scenes. Keyed by template id. */
 const TEMPLATE_SCENES: Record<string, readonly SceneId[]> = {
+  "new-year": SCENES.filter((s) => s.family === "new-year").map((s) => s.id),
   diwali: SCENES.filter((s) => s.family === "diwali").map((s) => s.id),
   "love-letter": SCENES.filter((s) => s.family === "love").map((s) => s.id),
   "crush-confession": SCENES.filter((s) => s.family === "confession").map((s) => s.id),

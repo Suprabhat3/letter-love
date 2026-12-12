@@ -3,6 +3,7 @@
 
 import type { SceneId, StationeryId } from "@/lib/scenes";
 import type { SceneFactory } from "./engine";
+import { createMidnight, createFirstLight } from "./newYear";
 import { createDiyaChain } from "./diyaChain";
 import { createPhuljhari } from "./phuljhari";
 import { createRangoli } from "./rangoli";
@@ -21,6 +22,8 @@ import { createBalloonRelease } from "./balloonRelease";
 import { createDandelion } from "./dandelion";
 
 export const FACTORIES: Record<Exclude<SceneId, StationeryId>, SceneFactory> = {
+  midnight: createMidnight,
+  "first-light": createFirstLight,
   "diya-chain": createDiyaChain,
   phuljhari: createPhuljhari,
   rangoli: createRangoli,

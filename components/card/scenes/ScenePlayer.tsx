@@ -16,6 +16,7 @@ export interface ScenePlayerProps {
   scene: SceneId;
   to: string;
   from: string;
+  year?: string;
   wish?: string;
   age?: string;
   seed: string;
@@ -73,7 +74,7 @@ export default function ScenePlayer(props: ScenePlayerProps) {
   return <CanvasPlayer {...props} scene={props.scene} />;
 }
 
-function CanvasPlayer({ scene, to, from, wish, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
+function CanvasPlayer({ scene, to, from, wish, year, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
   const [own] = useState(() => (shared ? null : new Sound()));
   const sound = shared ?? own!;
   const [muted, setMuted] = useState(() => {
@@ -156,6 +157,7 @@ function CanvasPlayer({ scene, to, from, wish, age, seed, onDone, readLabel, sou
     to,
     from,
     wish,
+    year,
     age,
     seed,
     sound,

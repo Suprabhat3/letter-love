@@ -21,6 +21,7 @@ const DEFAULT_SCENE: SceneId = "petal-rain"; // the hero's cherry tree, at sunse
 const TEMPLATE_FOR: Record<SceneFamily, string> = {
   love: "love-letter",
   confession: "crush-confession",
+  "new-year": "new-year",
   diwali: "diwali",
   birthday: "birthday-wish",
 };

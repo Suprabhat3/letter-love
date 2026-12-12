@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { newYearOg } from "@/components/og/scenes/newYear";
 import { getPublicCard } from "@/lib/cards-server";
 import { resolveColor, resolveTheme } from "@/lib/theme";
 
@@ -63,6 +64,12 @@ export async function GET(
       ),
       { width: WIDTH, height: HEIGHT },
     );
+  }
+
+  const scene = card.style.scene;
+  if (card.templateId === "new-year" && (scene === "midnight" || scene === "first-light")) {
+    const story = await newYearOg(scene, `${origin}/share/${card.id}`)(card, { width: WIDTH, height: HEIGHT }).catch(() => null);
+    if (story) return story;
   }
 
   const theme = resolveTheme(card.templateId, card.style);
