@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import LetterLoveLogo from "@/components/LetterLoveLogo";
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -47,15 +48,7 @@ export default function Navbar() {
               : "glass-panel rounded-2xl px-5 py-3 md:px-6 bg-white/60 backdrop-blur-lg"
           } flex items-center justify-between border border-white/40 shadow-sm`}
         >
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-1 group">
-            <span className="text-xl font-valty md:text-2xl font-bold tracking-tight text-primary transition-colors group-hover:text-pink-600">
-              Letter
-            </span>
-            <span className="text-foreground font-valty text-2xl md:text-3xl transition-transform group-hover:scale-110 group-hover:rotate-[-5deg] duration-300 origin-center text-pink-500 pb-1">
-              Love
-            </span>
-          </Link>
+          <LetterLoveLogo />
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-8">

@@ -2,10 +2,14 @@
 
 ## Dashboard
 
-The signed-in collection uses a neutral workspace with Inter, fine dividers,
-charcoal actions and restrained rose accents. Keep the letter list compact,
-with preview and sharing visible at every width. Reserve the illustrated
-storybook treatment below for public pages and letter experiences.
+The signed-in collection shares the homepage’s Valty wordmark and display
+headings. Use Inter for names, controls and body text. Place the wordmark
+on the left and the profile menu on the right. Greet the writer above
+“My letters” and keep account details and sign-out inside the menu.
+Default to a gallery of letters
+with their personalized 1200 × 630 share images shown uncropped. Keep a
+compact list for scanning messages and remember the reader’s choice.
+Both layouts keep preview and sharing visible at every width.
 
 > Status: **v0.6**: hero and chapters 2–3 approved; chapters 4 and 5 (with the footer) built, awaiting review. Anything marked
 > **[OPEN]** is not decided yet. Decisions are recorded in the
