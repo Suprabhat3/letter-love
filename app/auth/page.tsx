@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import {
   Mail,
@@ -14,10 +15,94 @@ import {
 } from "lucide-react";
 import { SparklesIcon } from "@/components/SparklesIcon";
 
+function PasswordRecovery({ reset, destination, initialEmail }: {
+  reset: boolean; destination: string; initialEmail: string;
+}) {
+  const router = useRouter();
+  const { session, loading } = useAuth();
+  const [email, setEmail] = useState(initialEmail);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const login = "/auth?redirect=" + encodeURIComponent(destination);
+  const expired = reset && !loading && !session;
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+    if (reset && password !== confirm) {
+      setError("Passwords don’t match. Enter the same password twice.");
+      return;
+    }
+    setBusy(true);
+    try {
+      if (reset) {
+        const result = await supabase.auth.updateUser({ password });
+        if (result.error) setError(result.error.message);
+        else router.replace(destination);
+      } else {
+        const callback = new URL("/auth/callback", window.location.origin);
+        callback.searchParams.set("redirect", login + "&recovery=reset");
+        const result = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: callback.toString(),
+        });
+        if (result.error) setError(result.error.message);
+        else setSent(true);
+      }
+    } catch {
+      setError("We couldn’t connect. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const input = "mt-2 w-full rounded-xl border p-3";
+  return (
+    <main className="ll-workspace grid min-h-svh place-items-center px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 sm:p-9">
+        <h1 className="font-valty mb-5 text-4xl">
+          {sent ? "Check your inbox" : reset ? "Choose a new password" : "Reset your password"}
+        </h1>
+        {sent ? (
+          <p role="status">If an account exists for {email}, you’ll receive a link to choose a new password.</p>
+        ) : expired ? (
+          <p role="alert">This link is no longer valid. <Link className="underline" href={login + "&recovery=request"}>Request another link</Link></p>
+        ) : (
+          <form className="space-y-5" onSubmit={submit}>
+            {reset ? <>
+              <label className="block">New password (at least 6 characters)
+                <input required type="password" autoComplete="new-password" minLength={6} className={input}
+                  value={password} onChange={e => setPassword(e.target.value)} />
+              </label>
+              <label className="block">Confirm new password
+                <input required type="password" autoComplete="new-password" minLength={6} className={input}
+                  value={confirm} onChange={e => setConfirm(e.target.value)} />
+              </label>
+            </> : (
+              <label className="block">Account email
+                <input required type="email" autoComplete="email" className={input}
+                  value={email} onChange={e => setEmail(e.target.value)} />
+              </label>
+            )}
+            {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+            <button disabled={busy || (reset && loading)} className="ll-btn ll-btn-primary w-full disabled:opacity-60">
+              {busy ? "Please wait…" : reset ? "Save password" : "Email me a reset link"}
+            </button>
+          </form>
+        )}
+        <Link className="mt-6 inline-block text-sm text-[#a41f51] underline" href={login}>Back to sign in</Link>
+      </div>
+    </main>
+  );
+}
+
 function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect");
+  const target = searchParams.get("redirect");
+  const redirectTo = target?.startsWith("/") && !target.startsWith("//") && !target.includes("\\") ? target : "/dashboard";
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
@@ -28,6 +113,11 @@ function AuthPageContent() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [agreed, setAgreed] = useState(false);
+
+  const recovery = searchParams.get("recovery");
+  if (recovery === "request" || recovery === "reset") {
+    return <PasswordRecovery key={recovery} reset={recovery === "reset"} destination={redirectTo} initialEmail={email} />;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -279,6 +369,12 @@ function AuthPageContent() {
                     />
                   </div>
 
+                  {isLogin && (
+                    <Link className="block py-1 text-right text-sm font-medium text-[#a41f51] underline-offset-4 hover:underline"
+                      href={"/auth?recovery=request&redirect=" + encodeURIComponent(redirectTo)}>
+                      Forgot password?
+                    </Link>
+                  )}
                   <AnimatePresence>
                     {!isLogin && (
                       <motion.div

@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, useRef, use } from "react";
 import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { getTemplateById } from "@/lib/templates";
 import { getCard } from "@/lib/supabase";
 import { createCard, updateCard } from "@/lib/cards-client";
 import { useAuth } from "@/lib/auth-context";
-import { CATEGORIES } from "@/lib/types";
+import type { SharedCard } from "@/lib/types";
 import { FONTS, FontId, getFontClasses } from "@/lib/fonts";
 import {
   CardStyle,
@@ -58,6 +58,7 @@ interface Draft {
   content: Record<string, string>;
   font: FontId;
   /** "" is the classic envelope. */
+  envelope?: boolean;
   scene?: SceneId | "";
 }
 
@@ -68,6 +69,7 @@ function readDraft(id: string): Draft | null {
     if (!saved) return null;
     const parsed = JSON.parse(saved) as Partial<Draft>;
     return {
+      envelope: parsed.envelope,
       content: parsed.content ?? {},
       font: parsed.font ?? "default",
       scene: parsed.scene === "" || isSceneId(parsed.scene) ? parsed.scene : undefined,
@@ -79,29 +81,84 @@ function readDraft(id: string): Draft | null {
 
 export default function TemplateEditorPage({ params }: PageProps) {
   const { id } = use(params);
-  const router = useRouter();
+  const paramsQuery = useSearchParams();
+  const { user, loading } = useAuth();
+  const editId = paramsQuery.get("editId");
+  const scope = JSON.stringify([id, editId, paramsQuery.get("replyTo")]);
+  const owner = user?.id ?? "guest";
+  if (loading) return <p role="status" className="p-12 text-center">Opening your letter…</p>;
+  return <EditorLoader key={owner + scope} id={id} editId={editId} scope={scope} owner={owner} />;
+}
+
+function EditorLoader({ id, editId, scope, owner }: {
+  id: string; editId: string | null; scope: string; owner: string;
+}) {
+  const [card, setCard] = useState<SharedCard | null>();
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!editId) return;
+    let active = true;
+    getCard(editId).then(result => {
+      if (active) setCard(result?.data && result.template_id === id ? result : null);
+    }).catch(() => { if (active) setCard(null); });
+    return () => { active = false; };
+  }, [editId, id, attempt]);
+
+  if (editId && !card) {
+    return <main className="ll-workspace min-h-svh px-5 py-24 text-center">
+      {card === undefined ? <p role="status">Loading your letter…</p> : <>
+        <p role="alert">We couldn’t open this letter. Check your account or try again.</p>
+        <button className="ll-btn ll-btn-primary mt-5" onClick={() => {
+          setCard(undefined);
+          setAttempt(value => value + 1);
+        }}>Try again</button>
+        <Link className="ml-4 underline" href="/dashboard">My letters</Link>
+      </>}
+    </main>;
+  }
+  return <Editor id={id} card={card} scope={scope} owner={owner} />;
+}
+
+function Editor({ id, card, scope, owner }: {
+  id: string; card?: SharedCard | null; scope: string; owner: string;
+}) {
   const searchParams = useSearchParams();
-  const editId = searchParams.get("editId");
+  const editId = card?.id;
   const replyTo = searchParams.get("replyTo");
   const { user, loading: authLoading } = useAuth();
   const template = getTemplateById(id);
-
-  const [formData, setFormData] = useState<Record<string, string>>(
-    () => readDraft(id)?.content ?? {},
-  );
-  // Style is held separately from content so it can never collide with a
-  // template field name, and is persisted under the namespaced `_style` slot.
-  const [font, setFont] = useState<FontId>(() => readDraft(id)?.font ?? "default");
-  // New cards arrive sealed. Editing an existing card keeps whatever it was
-  // stored with, so a link already sitting in someone's chat does not change
-  // behaviour underneath them.
-  const [envelope, setEnvelope] = useState(true);
-  // The full-screen opening, for templates that have them. New cards start on
-  // the template's first scene; "" means the classic envelope.
-  const [scene, setScene] = useState<SceneId | "">(
-    () => scenesForTemplate(id).find(option => option.id === searchParams.get("scene"))?.id
-      ?? readDraft(id)?.scene ?? defaultSceneFor(id) ?? "",
-  );
+  const storageId = owner + scope;
+  const guestId = "guest" + scope;
+  const [original] = useState<Draft>(() => {
+    if (card) {
+      const style = readCardStyle(card.data);
+      return { content: readCardContent(card.data), font: style.font,
+        envelope: style.envelope.enabled, scene: style.scene ?? "" };
+    }
+    return { content: {}, font: "default", envelope: true,
+      scene: scenesForTemplate(id).find(option => option.id === searchParams.get("scene"))?.id
+        ?? defaultSceneFor(id) ?? "" };
+  });
+  const [{ draft, transferGuest }] = useState(() => {
+    const own = readDraft(storageId);
+    if (own || !user || editId || !searchParams.has("resume")) {
+      return { draft: own, transferGuest: false };
+    }
+    return { draft: readDraft(guestId), transferGuest: true };
+  });
+  const [restored, setRestored] = useState(Boolean(draft));
+  const [formData, setFormData] = useState((draft ?? original).content);
+  const [font, setFont] = useState((draft ?? original).font);
+  const [envelope, setEnvelope] = useState(draft?.envelope ?? original.envelope ?? true);
+  const [scene, setScene] = useState<SceneId | "">(draft?.scene ?? original.scene ?? "");
+  const [invalid, setInvalid] = useState<string[]>([]);
+  const lastField = useRef<HTMLElement | null>(null);
+  const preview = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const returnTo = new URLSearchParams(searchParams.toString());
+  returnTo.set("resume", "1");
+  returnTo.delete("interview");
+  const editorPath = "/templates/" + id + "?" + returnTo.toString();
   const [previewingScene, setPreviewingScene] = useState(false);
 
   // The tone every AI call uses. It opens on something appropriate to the
@@ -141,39 +198,21 @@ export default function TemplateEditorPage({ params }: PageProps) {
     track("editor_start", { template: id });
   }, [id]);
 
-  // Clear the auth-redirect draft once the user is back and signed in.
+  // A draft belongs to this tab, writer and conversation. Only transfer
+  // guest writing when returning from an explicit sign-in in the editor.
   useEffect(() => {
-    if (user && !editId) {
-      sessionStorage.removeItem(draftKey(id));
-    }
-  }, [user, id, editId]);
-
-  // Load existing card data if editing
-  useEffect(() => {
-    async function loadCardData() {
-      if (!editId) return;
-
-      try {
-        const card = await getCard(editId);
-        if (card?.data) {
-          // Must split: assigning the raw row to formData would pull `_style`
-          // into the form, re-save it nested inside itself, and render the
-          // object as a text field.
-          setFormData(readCardContent(card.data));
-          const stored = readCardStyle(card.data);
-          setFont(stored.font);
-          setEnvelope(stored.envelope.enabled);
-          // A card saved before scenes existed keeps its envelope.
-          setScene(stored.scene ?? "");
-        }
-      } catch (err) {
-        console.error("Failed to load card for editing:", err);
-        setError("Couldn't load this card for editing.");
+    try {
+      const current: Draft = { content: formData, font, envelope, scene };
+      if (createdCardLink || JSON.stringify(current) === JSON.stringify(original)) {
+        sessionStorage.removeItem(draftKey(storageId));
+      } else {
+        sessionStorage.setItem(draftKey(storageId), JSON.stringify(current));
       }
+      if (transferGuest && draft) sessionStorage.removeItem(draftKey(guestId));
+    } catch {
+      // Storage may be unavailable in a private browsing session.
     }
-
-    loadCardData();
-  }, [editId]);
+  }, [formData, font, envelope, scene, storageId, original, createdCardLink, transferGuest, guestId, draft]);
 
   // Prefill a reply from the letter it answers.
   //
@@ -183,7 +222,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
   // link anyone could craft to put arbitrary text into someone's editor, and
   // the route deliberately returns nothing but those two names.
   useEffect(() => {
-    if (!replyTo || editId) return;
+    if (!replyTo || editId || createdCardLink) return;
     let cancelled = false;
 
     fetchReplyContext(replyTo).then((context) => {
@@ -200,14 +239,15 @@ export default function TemplateEditorPage({ params }: PageProps) {
     return () => {
       cancelled = true;
     };
-  }, [replyTo, editId]);
+  }, [replyTo, editId, createdCardLink]);
 
   // A restored draft (or a loaded card) that already has a letter in it was
   // mid-edit: show the form, not the chooser.
   const hasLetter = Boolean(letterField && formData[letterField]?.trim());
-  const mode = modeState === "choose" && hasLetter ? "manual" : modeState;
+  const mode = modeState === "choose" && (hasLetter || restored) ? "manual" : modeState;
 
   const handleInputChange = (name: string, value: string) => {
+    if (invalid.includes(name)) setInvalid(prev => prev.filter(field => field !== name));
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -238,9 +278,6 @@ export default function TemplateEditorPage({ params }: PageProps) {
   };
 
   const openInterview = () => {
-    // Signed out, the modal's own sign-in link leads to /auth, so the form
-    // has to be parked before they can leave from it.
-    if (!user) saveDraft();
     setInterviewOpen(true);
   };
 
@@ -285,30 +322,19 @@ export default function TemplateEditorPage({ params }: PageProps) {
     );
   }
 
-  const category = CATEGORIES.find((c) => c.id === template.category);
   const sceneOptions = scenesForTemplate(template.id);
 
   const questionCount = interviewFor(template.id, template.category).length;
 
-  // Empty fields fall back to their placeholder, so the preview is a whole
-  // card from the first paint rather than a scaffold that fills in as you type.
-  const previewContent: Record<string, string> = demoContent(template);
-  for (const [key, value] of Object.entries(formData)) {
-    if (value.trim()) previewContent[key] = value;
+  function showPreview() {
+    preview.current?.focus({ preventScroll: true });
+    preview.current?.scrollIntoView({ block: "start" });
   }
 
-  const validateForm = () => {
-    return template.fields
-      .filter((f) => f.required && !formData[f.name]?.trim())
-      .map((f) => f.label);
-  };
-
-  const saveDraft = () => {
-    sessionStorage.setItem(
-      draftKey(id),
-      JSON.stringify({ content: formData, font, scene } satisfies Draft),
-    );
-  };
+  const example = mode === "choose";
+  const previewContent = example ? demoContent(template) : formData;
+  const isGarden = id === "wish-garden";
+  const noun = isGarden ? "garden" : "letter";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -318,12 +344,15 @@ export default function TemplateEditorPage({ params }: PageProps) {
     // bounced to /auth was the biggest leak in the funnel; the card is created
     // anonymously and the signup ask comes after the share succeeds, when it
     // reads as a benefit rather than a toll.
-    const missing = validateForm();
+    const fields = template.fields.filter(field => field.required && !formData[field.name]?.trim());
+    const missing = fields.map(field => field.label);
+    setInvalid(fields.map(field => field.name));
     if (scene === "between-us" && !readPath(formData.bridgePath)) missing.push("your half of the bridge");
     if (missing.length > 0) {
       // In the AI view the fields are collapsed; open them so the missing
       // one is actually visible.
       if (mode === "ai") setDetailsOpen(true);
+      requestAnimationFrame(() => document.getElementById(fields.length ? "field-" + fields[0].name : "editor-error")?.focus());
       setError(`Please fill in: ${missing.join(", ")}`);
       return;
     }
@@ -367,15 +396,36 @@ export default function TemplateEditorPage({ params }: PageProps) {
       setCreatedCardLink(`${window.location.origin}/share/${resultId}`);
       setShareModalOpen(true);
       setIsSubmitting(false);
-      // Navigation happens when the user closes the share modal.
     } catch {
       setError("Something went wrong. Please try again.");
       setIsSubmitting(false);
     }
   };
 
-  // Tone (which also drives per-field enhance) and the template's fields.
-  // Shared by the full form and the AI view's "Edit details".
+  if (createdCardLink) {
+    return (
+      <main className="ll-workspace grid min-h-svh place-items-center px-5 py-16">
+        <div className="w-full max-w-lg text-center">
+          <h1 className="font-valty text-4xl sm:text-5xl">Your {noun} is ready</h1>
+          <p className="mt-3 mb-6">Share this link with {isGarden ? "your guests" : "the person you wrote to"}.</p>
+          <a href={createdCardLink} target="_blank" rel="noopener noreferrer"
+            className="block break-all rounded-xl bg-white p-4 text-[#a41f51] underline">{createdCardLink}</a>
+          <button type="button" autoFocus className="ll-btn ll-btn-primary mt-5"
+            onClick={() => setShareModalOpen(true)}>Share link</button>
+          <div className="mt-8 flex flex-wrap justify-center gap-5 text-sm underline underline-offset-4">
+            <Link href={user ? "/dashboard" : "/auth?redirect=%2Fdashboard"}>
+              {user ? "My letters" : "Sign in to keep this " + noun}
+            </Link>
+            <Link href="/templates">Browse templates</Link>
+          </div>
+        </div>
+        <ShareModal isOpen={shareModalOpen} onClose={() => setShareModalOpen(false)}
+          shareUrl={createdCardLink} garden={isGarden} />
+      </main>
+    );
+  }
+
+  // Shared by manual writing and the AI view’s “Edit details”.
   const fieldsBlock = (
     <>
     {/* Tone applies to both AI paths, so it lives out here rather
@@ -383,7 +433,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
         tone; until now the UI never varied it. */}
     <div className="mb-6">
       <label className="mb-2 block text-sm font-medium text-foreground/80">
-        AI ka vibe
+        Writing tone
       </label>
       <div className="flex flex-wrap gap-2">
         {TONES.map((option) => (
@@ -411,7 +461,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
     <div className="space-y-5">
       {template.fields.map((field) => (
         <div key={field.name} className="relative group">
-          <label className="block text-sm font-medium text-foreground/80 mb-2">
+          <label htmlFor={"field-" + field.name} className="block text-sm font-medium text-foreground/80 mb-2">
             {field.label}
             {field.required && (
               <span className="text-pink-500 ml-1">*</span>
@@ -421,6 +471,10 @@ export default function TemplateEditorPage({ params }: PageProps) {
           {field.type === "textarea" ? (
             <div className="relative">
               <textarea
+                id={"field-" + field.name}
+                required={field.required}
+                aria-invalid={invalid.includes(field.name)}
+                aria-describedby={invalid.includes(field.name) ? "editor-error" : undefined}
                 placeholder={field.placeholder}
                 value={formData[field.name] || ""}
                 onChange={(e) =>
@@ -445,7 +499,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
                 onClick={() =>
                   handleAiEnhance(field.name, formData[field.name])
                 }
-                disabled={isEnhancing !== null}
+                disabled={isEnhancing !== null || !formData[field.name]?.trim()}
                 className="absolute bottom-3 right-3 p-2 rounded-full bg-white/90 shadow-sm text-pink-500 hover:text-pink-600 hover:shadow-md border border-pink-100 transition-colors z-10 disabled:opacity-60"
                 title="Enhance with AI ✨"
               >
@@ -468,6 +522,10 @@ export default function TemplateEditorPage({ params }: PageProps) {
           ) : (
             <input
               type="text"
+              id={"field-" + field.name}
+              required={field.required}
+              aria-invalid={invalid.includes(field.name)}
+              aria-describedby={invalid.includes(field.name) ? "editor-error" : undefined}
               placeholder={field.placeholder}
               value={formData[field.name] || ""}
               onChange={(e) =>
@@ -483,18 +541,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
   );
 
   return (
-    <main className="min-h-svh relative overflow-hidden bg-background">
-      <ShareModal
-        isOpen={shareModalOpen}
-        // Signing up is offered once the link exists, so it buys something
-        // concrete — keeping the card, and seeing when it gets opened.
-        onClose={() =>
-          router.push(user ? "/dashboard" : "/auth?redirect=%2Fdashboard")
-        }
-        garden={id === "wish-garden"}
-        shareUrl={createdCardLink}
-      />
-
+    <main className="ll-workspace min-h-svh relative overflow-clip">
       {previewingScene && scene && (
         <ScenePlayer
           key={scene}
@@ -520,10 +567,8 @@ export default function TemplateEditorPage({ params }: PageProps) {
           tone={tone}
           onToneChange={setTone}
           signedIn={Boolean(user)}
-          // The draft was parked when the modal opened, so the round trip
-          // through /auth does not cost them what they had already typed. The
-          // interview answers persist on their own.
-          authHref={`/auth?redirect=${encodeURIComponent(`/templates/${id}?interview=1`)}`}
+          // Resume both the editor draft and the interview after sign-in.
+          authHref={`/auth?redirect=${encodeURIComponent(editorPath + "&interview=1")}`}
           initialNames={{
             to: formData.recipientName ?? "",
             from: formData.senderName ?? "",
@@ -532,12 +577,12 @@ export default function TemplateEditorPage({ params }: PageProps) {
         />
       )}
 
-      <div className="relative z-10 container mx-auto px-4 md:px-6 py-6 md:py-6">
+      <div className="relative z-10 container mx-auto px-4 py-6 md:px-6">
         {/* Top Navigation */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-12 flex justify-between items-center"
+          className="mb-5 flex justify-between items-center"
         >
           <Link
             href="/templates"
@@ -559,7 +604,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
                 className="group flex items-center gap-2 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-white/40 backdrop-blur-md border border-white/50 shadow-sm hover:bg-white/60 hover:shadow-md transition-all text-foreground/80 font-medium text-sm md:text-base"
               >
                 <LayoutGrid size={18} />
-                <span>My Cards</span>
+                <span>My letters</span>
                 <ArrowLeft
                   size={16}
                   className="rotate-180 group-hover:translate-x-1 transition-transform opacity-50 hidden md:block"
@@ -567,114 +612,76 @@ export default function TemplateEditorPage({ params }: PageProps) {
               </Link>
             ) : (
               <Link
-                href={`/auth?redirect=${encodeURIComponent(`/templates/${id}`)}`}
-                onClick={saveDraft}
-                className="group flex items-center gap-2 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-linear-to-r from-pink-500 to-rose-500 text-white shadow-lg hover:shadow-pink-500/25 hover:scale-105 transition-all font-medium text-sm md:text-base"
+                href={`/auth?redirect=${encodeURIComponent(editorPath)}`}
+                className="flex items-center gap-2 rounded-full px-4 py-2 font-medium text-[#a41f51] hover:bg-white"
               >
-                <User size={18} />
-                <span>
-                  Login<span className="hidden md:inline"> to Save</span>
-                </span>
+                <User size={18} /> Sign in
               </Link>
             ))}
         </motion.div>
 
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12 max-w-3xl mx-auto"
-        >
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 260, damping: 20 }}
-            className="w-20 h-20 mx-auto mb-6 text-6xl flex items-center justify-center bg-white rounded-full shadow-lg border-2"
-            style={{ borderColor: template.colors.secondary }}
-          >
-            {template.emoji}
-          </motion.div>
-
-          <span
-            className="px-4 py-1.5 rounded-full text-sm font-bold tracking-wide uppercase mb-6 inline-block bg-white/50 backdrop-blur-sm border border-white/60 shadow-sm"
-            style={{ color: template.colors.primary }}
-          >
-            {category?.name} Template
-          </span>
-          {/* Say so out loud. Fields that fill themselves in look like a bug
-              unless the page explains why. */}
+        <header className="mx-auto mb-7 max-w-3xl text-center">
           {replyingTo && (
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-pink-200 bg-pink-50 px-4 py-1.5 text-sm font-medium text-pink-700">
               💌 Writing back to {replyingTo}
             </p>
           )}
-          <h1 className="text-4xl md:text-6xl font-serif font-bold mb-4 text-foreground">
-            Create Your{" "}
-            <span
-              className="italic relative inline-block"
-              style={{ color: template.colors.primary }}
-            >
-              {template.name}
-              <svg
-                className="absolute w-full h-3 -bottom-1 left-0 opacity-40"
-                viewBox="0 0 100 10"
-                preserveAspectRatio="none"
-              >
-                <path
-                  d="M0 5 Q 50 10 100 5"
-                  stroke={template.colors.secondary}
-                  strokeWidth="3"
-                  fill="none"
-                />
-              </svg>
-            </span>
+          <h1 className="font-valty text-4xl leading-tight text-balance sm:text-6xl">
+            {editId && "Edit "}<span className="text-[#be245a]">{template.name}</span>
           </h1>
-          <p className="text-lg text-muted-foreground max-w-xl mx-auto leading-relaxed">
-            {template.description}. Answer a few small questions and the AI
-            fills the whole card, or write it yourself.
-          </p>
-        </motion.div>
+          <p className="mx-auto mt-2 max-w-xl text-balance text-[var(--ll-ink-700)]">{template.description}</p>
+          {restored && <div className="mt-4 text-sm">
+            <span role="status">Draft restored from this tab.</span>{" "}
+            <button type="button" className="p-2 font-medium underline" onClick={() => {
+              if (!window.confirm("Discard this draft and all your unsaved changes?")) return;
+              setRestored(false);
+              setFormData(original.content);
+              setScene(original.scene ?? "");
+              setFont(original.font);
+              setEnvelope(original.envelope ?? true);
+              setError(null);
+              setInvalid([]);
+              setMode(editId || isGarden || !letterField ? "manual" : "choose");
+            }}>Discard draft</button>
+          </div>}
+        </header>
 
         {/* Main content */}
         <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
-          {/* Form */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <form
-              onSubmit={handleSubmit}
-              className="glass-panel p-8 md:p-10 rounded-3xl border border-white/60 shadow-xl bg-white/40 backdrop-blur-xl"
-            >
-              <h2 className="text-2xl font-serif font-bold mb-6 flex items-center gap-3">
-                <span className="text-3xl">{template.emoji}</span>
-                Fill in the Details
-              </h2>
+          <div>
+            <form ref={form} noValidate tabIndex={-1} onSubmit={handleSubmit}
+              onFocus={e => {
+                if (e.target.matches("input,textarea")) lastField.current = e.target;
+              }}
+              className="rounded-2xl bg-white/80 p-4 sm:p-7">
+              <div className="mb-5 flex items-center justify-between gap-2">
+                <h2 className="font-valty text-2xl sm:text-3xl">
+                  {mode === "choose" ? "How shall we start?" : isGarden ? "Your invitation" : "Your words"}
+                </h2>
+                <button type="button" className="shrink-0 rounded-full bg-rose-100 px-4 py-3 text-sm font-medium text-[#91204b] lg:hidden"
+                  onClick={showPreview}>Preview</button>
+              </div>
 
-              {/* Chooser: a new card opens on two doors, not a wall of empty
-                  fields. The AI door is first because that is what someone
-                  staring at a blank "Your Message" box actually wants. */}
               {mode === "choose" && letterField && (
                 <div className="space-y-3">
                   <button
                     type="button"
                     onClick={openInterview}
-                    className="flex w-full items-center gap-4 rounded-2xl border border-pink-200 bg-linear-to-r from-pink-50 to-rose-50 p-5 text-left transition-all hover:border-pink-400 hover:shadow-md"
+                    className="flex w-full items-center gap-4 rounded-2xl border border-pink-200 bg-rose-50 p-5 text-left transition-all hover:border-pink-400 hover:shadow-md"
                   >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-pink-500 shadow-sm">
                       <Wand2 size={20} />
                     </span>
                     <span>
                       <span className="block text-lg font-semibold text-foreground">
-                        Likh do mere liye ✨
+                        Help me write with AI
                       </span>
                       <span className="block text-sm text-muted-foreground">
-                        Naam + {questionCount} chhote sawaal, aur poora card ready
+                        Answer {questionCount} short questions in Hinglish for a first draft.
                       </span>
                       {!user && !authLoading && (
                         <span className="mt-1 block text-xs font-medium text-amber-700">
-                          Sign in chahiye hoga
+                          Sign-in required
                         </span>
                       )}
                     </span>
@@ -685,17 +692,17 @@ export default function TemplateEditorPage({ params }: PageProps) {
                       setMode("manual");
                       track("editor_manual");
                     }}
-                    className="flex w-full items-center gap-4 rounded-2xl border border-white/80 bg-white/60 p-5 text-left transition-all hover:border-pink-300 hover:bg-white"
+                    className="flex w-full items-center gap-4 rounded-2xl border border-rose-200 bg-white p-5 text-left transition-all hover:border-pink-300 hover:bg-white"
                   >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-foreground/60 shadow-sm">
                       <PenLine size={20} />
                     </span>
                     <span>
                       <span className="block text-lg font-semibold text-foreground">
-                        Khud likhunga
+                        Write it myself
                       </span>
                       <span className="block text-sm text-muted-foreground">
-                        Saare fields khud bharo
+                        {user ? "Start with your own words." : "No sign-in needed."}
                       </span>
                     </span>
                   </button>
@@ -707,16 +714,16 @@ export default function TemplateEditorPage({ params }: PageProps) {
               {mode === "ai" && (
                 <div>
                   <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                    <p className="font-semibold text-emerald-900">Card ready ✨</p>
+                    <p className="font-semibold text-emerald-900">Your draft is ready</p>
                     <p className="mt-1 text-sm text-emerald-800/80">
-                      Preview mein dekh lo. Kuch badalna ho toh details edit karo.
+                      Read the preview and edit any details before sharing.
                     </p>
                     <button
                       type="button"
                       onClick={openInterview}
                       className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
                     >
-                      <RefreshCw size={14} /> Dobara likhwao
+                      <RefreshCw size={14} /> Try another draft
                     </button>
                   </div>
 
@@ -742,17 +749,17 @@ export default function TemplateEditorPage({ params }: PageProps) {
                     <button
                       type="button"
                       onClick={openInterview}
-                      className="mb-6 flex w-full items-center gap-3 rounded-2xl border border-pink-200 bg-linear-to-r from-pink-50 to-rose-50 p-4 text-left transition-all hover:border-pink-400 hover:shadow-md"
+                      className="mb-6 flex w-full items-center gap-3 rounded-2xl border border-pink-200 bg-rose-50 p-4 text-left transition-all hover:border-pink-400 hover:shadow-md"
                     >
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-pink-500 shadow-sm">
                         <Wand2 size={18} />
                       </span>
                       <span>
                         <span className="block font-semibold text-foreground">
-                          Likh do mere liye ✨
+                          Help me write with AI
                         </span>
                         <span className="block text-sm text-muted-foreground">
-                          Naam + {questionCount} chhote sawaal. Jo tumne likha hai woh rahega.
+                          Answer {questionCount} questions in Hinglish. Keep what you’ve written.{!user && " Sign-in required."}
                         </span>
                       </span>
                     </button>
@@ -855,6 +862,7 @@ export default function TemplateEditorPage({ params }: PageProps) {
                       key={option.id}
                       type="button"
                       onClick={() => setFont(option.id)}
+                      aria-pressed={font === option.id}
                       className={`px-3 py-3 rounded-xl border transition-all text-sm relative overflow-hidden group ${
                         font === option.id
                           ? "bg-pink-50 border-pink-500 text-pink-700 font-medium ring-1 ring-pink-500/20"
@@ -879,65 +887,39 @@ export default function TemplateEditorPage({ params }: PageProps) {
                 <motion.p
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="text-red-500 text-sm mt-4 p-3 bg-red-50 rounded-lg"
-                  role="alert"
+                  className="text-red-800 text-sm mt-4 p-3 bg-red-50 rounded-lg"
+                  role="alert" id="editor-error" tabIndex={-1}
                 >
                   {error}
                 </motion.p>
               )}
 
-              {/* Save button */}
               {mode !== "choose" && (
-              <div className="mt-6">
-                <motion.button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-4 rounded-xl text-lg font-semibold text-white shadow-lg transition-all disabled:opacity-50"
-                  style={{
-                    background: `linear-gradient(135deg, ${template.colors.primary} 0%, ${template.colors.accent} 100%)`,
-                  }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  {isSubmitting ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <motion.span
-                        animate={{ rotate: 360 }}
-                        transition={{
-                          duration: 1,
-                          repeat: Infinity,
-                          ease: "linear",
-                        }}
-                      >
-                        ⏳
-                      </motion.span>
-                      Creating...
-                    </span>
-                  ) : editId ? (
-                    "Update Card ✨"
-                  ) : (
-                    "Save & Get Shareable Link ✨"
-                  )}
-                </motion.button>
-              </div>
+                <div className="mt-6">
+                  <button type="button" className="mb-2 w-full py-3 font-medium text-[#a41f51] lg:hidden"
+                    onClick={showPreview}>Preview {noun}</button>
+                  <button type="submit" disabled={isSubmitting || Boolean(isEnhancing)}
+                    className="ll-btn ll-btn-primary w-full disabled:opacity-60">
+                    {isSubmitting ? (editId ? "Saving changes…" : "Creating link…")
+                      : editId ? "Update " + noun : "Create share link"}
+                  </button>
+                </div>
               )}
             </form>
-          </motion.div>
+          </div>
 
-          {/* Live Preview */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.3 }}
-            className="lg:sticky lg:top-24 self-start"
-          >
-            <div className="relative overflow-hidden rounded-3xl border border-white/60 shadow-2xl">
-              <div className={id === "wish-garden" ? "hidden" : "absolute top-4 right-4 z-20"}>
-                <span className="px-3 py-1 bg-black/5 text-foreground/60 text-[10px] font-bold tracking-widest uppercase rounded-full border border-black/5">
-                  Live Preview
-                </span>
-              </div>
-
+          <div ref={preview} tabIndex={-1} aria-label="Letter preview" role="region"
+            className="scroll-mt-4 self-start lg:sticky lg:top-6">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="font-valty text-2xl">{example ? "Sample letter" : isGarden ? "Practice garden" : "Live preview"}</h2>
+              <button type="button" className="py-3 text-sm font-medium text-[#a41f51] lg:hidden"
+                onClick={() => {
+                  const target = lastField.current?.isConnected ? lastField.current : form.current;
+                  target?.focus({ preventScroll: true });
+                  target?.scrollIntoView({ block: target === form.current ? "start" : "center" });
+                }}>Back to writing</button>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl shadow-[var(--ll-shadow-md)]">
               {/* The real renderer, not a look-alike. What you see here is what
                   the recipient gets, minus the envelope and the paced reveal —
                   both would fight typing. */}
@@ -950,13 +932,8 @@ export default function TemplateEditorPage({ params }: PageProps) {
                 seed={template.id}
               />
 
-              <div className="text-center py-4">
-                <p className="text-xs text-foreground/40 font-serif italic">
-                  Made with LetterLove 💕
-                </p>
-              </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </main>

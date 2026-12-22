@@ -151,15 +151,6 @@ h6 {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
 }
 
-.text-gradient {
-  background: linear-gradient(135deg, #ec4899 0%, #f03285 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  color: transparent;
-  /* Fallback */
-}
-
 .btn-primary {
   background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
   color: white;
@@ -2883,3 +2874,31 @@ h6 {
     transform: translate3d(var(--dx, 0px), calc(100svh + 2rem), 0) rotate(var(--spin, 360deg));
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bounce-slow { animation: none; }
+}
+
+.ll-workspace {
+  background: var(--ll-blush-50);
+  color: var(--ll-ink-900);
+}
+.ll-workspace :is(input:not([type=checkbox]), textarea) {
+  background-color: white;
+  border-color: #dccbd2;
+  caret-color: #ae2054;
+}
+.ll-workspace :is(input, textarea)::placeholder { color: #76656d; }
+.ll-workspace :is(button, a, input, textarea, select):focus-visible,
+.ll-dialog :focus-visible {
+  outline: 2px solid #a41f51;
+  outline-offset: 3px;
+}
+.ll-workspace .ll-btn-primary, .ll-dialog .ll-btn-primary {
+  background: #be245a;
+}
+.ll-workspace .ll-btn-primary:hover, .ll-dialog .ll-btn-primary:hover {
+  background: #a41f51;
+}
+.ll-workspace :is(input, textarea, button, select) { scroll-margin-block: 6rem; }
+body:has(.ll-dialog[open]) { overflow: hidden; }

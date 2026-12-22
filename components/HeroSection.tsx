@@ -5,7 +5,6 @@ import { preload } from "react-dom";
 import Link from "next/link";
 import { useReducedMotion } from "motion/react";
 import { ChevronDown } from "lucide-react";
-import { SparklesIcon } from "./SparklesIcon";
 import HeroLetter, { LETTER_BODY } from "./hero/HeroLetter";
 import { supportsHtmlInCanvas } from "@/lib/html-in-canvas";
 
@@ -123,14 +122,8 @@ export default function HeroSection() {
             rest of the stage is free for stirring petals. */}
         <div
           ref={copyRef}
-          className="ll-hero-copy absolute inset-0 flex flex-col items-center justify-start md:justify-center text-center px-6 pt-[16vh] md:pt-24 md:pb-[4vh] pointer-events-none"
+          className="ll-hero-copy absolute inset-0 flex flex-col items-center justify-start md:justify-center text-center px-6 pt-[max(6.5rem,16svh)] md:pt-24 md:pb-[4vh] pointer-events-none"
         >
-          {/* a div, not a p: the icon renders a div, and a div inside a p is invalid HTML (a hydration error) */}
-          <div className="ll-badge mb-6 md:mb-8">
-            <SparklesIcon className="w-4 h-4 text-[var(--ll-rose-600)]" />
-            AI-Powered Love Letters
-          </div>
-
           <h1 className="font-valty text-[2.75rem] leading-[0.95] sm:text-6xl md:text-7xl lg:text-[5.25rem] text-[var(--ll-ink-900)] max-w-4xl">
             Know Your Heart,
             <br />
@@ -138,12 +131,11 @@ export default function HeroSection() {
           </h1>
 
           <p className="mt-5 md:mt-7 max-w-[38rem] text-[17px] md:text-xl leading-relaxed italic text-[var(--ll-ink-700)]">
-            Transform your scattered thoughts and memories into beautifully crafted love letters, poems, and notes.
-            The perfect way to say exactly what you mean.
+            Turn a favorite memory into a letter they can open and keep.
           </p>
 
           <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-3 sm:gap-4 pointer-events-auto">
-            <Link href="/templates" className="ll-btn ll-btn-primary">
+            <Link href="/templates/love-letter" className="ll-btn ll-btn-primary">
               Write a Letter
             </Link>
             <Link href="/templates" className="ll-btn ll-btn-secondary">

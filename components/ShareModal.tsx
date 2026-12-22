@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import {
   Facebook,
@@ -11,7 +10,6 @@ import {
   Check,
   Send,
   X,
-  Share2,
 } from "lucide-react";
 
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -41,45 +39,55 @@ interface ShareModalProps {
   garden?: boolean;
 }
 
-export default function ShareModal({
-  isOpen,
-  onClose,
-  shareUrl,
-  garden = false,
-}: ShareModalProps) {
-  const [copied, setCopied] = useState(false);
+export default function ShareModal({ isOpen, ...props }: ShareModalProps) {
+  return isOpen ? <ShareDialog key={props.shareUrl} {...props} /> : null;
+}
+
+function ShareDialog({ onClose, shareUrl, garden }: Omit<ShareModalProps, "isOpen">) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const url = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<"idle" | "copying" | "copied" | "failed">("idle");
+
+  useLayoutEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+
   const invitation = garden ? "Come plant a wish in my New Year garden 🌱" : "I wrote a letter for you... 💌";
   const shareText = invitation + "\n" + shareUrl;
   const encodedText = encodeURIComponent(shareText);
   const encodedUrl = encodeURIComponent(shareUrl);
 
-  const copyToClipboard = () => {
+  const copyToClipboard = async () => {
     track("share_channel_click", { channel: "copy" });
-    navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setStatus("copying");
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+      url.current?.focus();
+      url.current?.select();
+    }
   };
 
   const shareLinks = [
     {
       name: "WhatsApp",
       icon: WhatsAppIcon,
-      color: "bg-green-500 hover:bg-green-600",
       url: `https://wa.me/?text=${encodedText}`,
     },
     {
       name: "Telegram",
       icon: Send,
-      color: "bg-blue-400 hover:bg-blue-500",
       url: `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(
         invitation,
       )}`,
     },
     {
-      name: "Twitter",
+      name: "X (Twitter)",
       icon: Twitter,
-      color:
-        "bg-black hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200",
       url: `https://x.com/intent/tweet?text=${encodeURIComponent(
         invitation,
       )}&url=${encodedUrl}`,
@@ -87,101 +95,51 @@ export default function ShareModal({
     {
       name: "Facebook",
       icon: Facebook,
-      color: "bg-blue-600 hover:bg-blue-700",
       url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
     },
     {
       name: "Email",
       icon: Mail,
-      color: "bg-gray-500 hover:bg-gray-600",
       url: `mailto:?subject=${garden ? "Our%20New%20Year%20garden" : "A%20letter%20for%20you"}&body=${encodedText}`,
     },
   ];
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-gray-900 w-full max-w-md rounded-3xl p-6 shadow-2xl relative border border-white/20"
-          >
-            <button
-              onClick={onClose}
-              className="absolute top-4 right-4 p-2 text-muted-foreground hover:bg-muted rounded-full transition-colors"
-            >
-              <X size={20} />
-            </button>
-
-            <div className="text-center mb-8">
-              <div className="w-16 h-16 bg-pink-100 dark:bg-pink-900/30 text-pink-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Share2 size={32} />
-              </div>
-              <h2 className="text-2xl font-serif font-bold">
-                {garden ? "Share Your Garden" : "Share Your Letter"}
-              </h2>
-              <p className="text-muted-foreground mt-2">
-                {garden ? "Send this link to everyone you want to invite" : "Choose how you want to send your love"}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-4 gap-4 mb-8">
-              {shareLinks.map((link) => (
-                <a
-                  key={link.name}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  // Closes the create funnel: without this the last step
-                  // before a card reaches anyone is invisible, and "did the
-                  // envelope help?" stops being a question we can answer.
-                  onClick={() =>
-                    track("share_channel_click", { channel: link.name })
-                  }
-                  className="flex flex-col items-center gap-2 group"
-                >
-                  <div
-                    className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg transform transition-transform group-hover:scale-110 ${link.color}`}
-                  >
-                    <link.icon size={24} />
-                  </div>
-                  <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-                    {link.name}
-                  </span>
-                </a>
-              ))}
-            </div>
-
-            <div className="relative">
-              <input
-                readOnly
-                value={shareUrl}
-                className="w-full bg-muted/50 border border-border rounded-xl py-3.5 pl-4 pr-12 text-sm text-foreground/80 outline-none focus:ring-2 focus:ring-pink-500/20 transition-all font-medium"
-              />
-              <button
-                onClick={copyToClipboard}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-background shadow-sm border border-transparent hover:border-border transition-all"
-                title="Copy Link"
-              >
-                {copied ? (
-                  <Check className="w-4 h-4 text-green-500" />
-                ) : (
-                  <Copy className="w-4 h-4 text-muted-foreground" />
-                )}
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <dialog ref={dialog} aria-labelledby="share-title" aria-describedby="share-access"
+      className="ll-dialog fixed inset-0 m-auto max-h-[90svh] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-2xl bg-white text-[var(--ll-ink-900)] backdrop:bg-black/50"
+      onCancel={e => { e.preventDefault(); onClose(); }}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="p-6 sm:p-8">
+        <button type="button" aria-label="Close sharing" onClick={onClose}
+          className="absolute top-3 right-3 rounded-full p-3 hover:bg-rose-50"><X size={20} /></button>
+        <h2 id="share-title" className="font-valty pr-8 text-3xl">
+          {garden ? "Share your garden" : "Share your letter"}
+        </h2>
+        <p id="share-access" className="mt-2 mb-5 text-sm leading-relaxed text-[var(--ll-ink-700)]">
+          {garden ? "Anyone with this link can read your letter and plant a wish."
+            : "Anyone with this link can read your letter, even if someone forwards it."}
+        </p>
+        <input ref={url} aria-label="Share link" readOnly value={shareUrl} onFocus={e => e.target.select()}
+          className="w-full rounded-xl border border-rose-200 bg-rose-50/50 p-3 text-base" />
+        <button type="button" onClick={copyToClipboard} disabled={status === "copying"}
+          className="ll-btn ll-btn-primary mt-3 w-full">
+          {status === "copied" ? <Check size={18} /> : <Copy size={18} />}
+          {status === "copying" ? "Copying…" : "Copy link"}
+        </button>
+        <p role="status" className="mt-2 min-h-5 text-center text-sm">
+          {status === "failed" ? "Couldn’t copy automatically. Use Copy on the selected link."
+            : status === "copied" ? "Link copied" : ""}
+        </p>
+        <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 border-t border-rose-100 pt-4">
+          {shareLinks.map(({ name, icon: Icon, url }) => (
+            <a key={name} href={url} target="_blank" rel="noopener noreferrer"
+              onClick={() => track("share_channel_click", { channel: name })}
+              className="flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-[#a41f51] hover:underline">
+              <Icon className="size-4" />{name}
+            </a>
+          ))}
+        </div>
+      </div>
+    </dialog>
   );
 }

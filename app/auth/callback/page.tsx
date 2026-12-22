@@ -39,7 +39,9 @@ const readHashError = (): string | null => {
 function AuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect");
+  const target = searchParams.get("redirect");
+  const redirectTo = target?.startsWith("/") && !target.startsWith("//") && !target.includes("\\") ? target : null;
+  const recovery = redirectTo?.startsWith("/auth?") && redirectTo.endsWith("&recovery=reset");
   const { session, loading } = useAuth();
   const [timedOut, setTimedOut] = useState<string | null>(null);
 
@@ -54,7 +56,7 @@ function AuthCallbackContent() {
     if (failure) return;
 
     if (session) {
-      track("signup_completed", {
+      if (!recovery) track("signup_completed", {
         source: takeSignupSource() ?? "direct",
       });
       router.replace(redirectTo || "/dashboard");
@@ -70,7 +72,7 @@ function AuthCallbackContent() {
       setTimedOut("We couldn't complete your sign in. Please try again.");
     }, 5000);
     return () => clearTimeout(timeout);
-  }, [session, loading, router, redirectTo, failure]);
+  }, [session, loading, router, redirectTo, failure, recovery]);
 
   if (failure) {
     return (
@@ -78,20 +80,20 @@ function AuthCallbackContent() {
         <div className="glass-panel max-w-md w-full rounded-3xl p-10 text-center border border-white/60 shadow-xl">
           <p className="text-5xl mb-4">😕</p>
           <h1 className="text-2xl font-serif font-bold mb-3 text-foreground">
-            Sign in didn&apos;t work
+            {recovery ? "This reset link didn’t work" : "Sign in didn’t work"}
           </h1>
           <p className="text-muted-foreground text-sm mb-8 leading-relaxed">
             {failure}
           </p>
           <Link
             href={
-              redirectTo
+              recovery && redirectTo ? redirectTo.replace("&recovery=reset", "&recovery=request") : redirectTo
                 ? `/auth?redirect=${encodeURIComponent(redirectTo)}`
                 : "/auth"
             }
             className="btn-primary px-8 py-3 rounded-full font-semibold inline-block"
           >
-            Try again
+            {recovery ? "Request a new link" : "Try again"}
           </Link>
         </div>
       </main>

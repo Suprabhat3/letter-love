@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import Image from "next/image";
 import { Template, CATEGORIES } from "@/lib/types";
 import { Clock, Star, ArrowRight, Tag, Eye } from "lucide-react";
 import { useState, type CSSProperties, type PointerEvent } from "react";
@@ -29,6 +30,40 @@ interface TemplateCardProps {
   onQuickView?: (template: Template) => void;
 }
 
+// Reuse the painted scenes from the opening sequences and the homepage.
+const illustrations: Record<string, string> = {
+  "valentine-ask": "/og/butterflies/backdrop.jpg",
+  "love-letter": "/og/ribbon/backdrop.jpg",
+  anniversary: "/og/cafe/backdrop.jpg",
+  "birthday-wish": "/og/wish/backdrop.jpg",
+  "sorry-card": "/og/drafts/backdrop.jpg",
+  "miss-you": "/og/train/backdrop.jpg",
+  "new-year": "/og/midnight.jpg",
+  "wish-garden": "/openings/garden.jpg",
+  "best-friend": "/og/balloons/backdrop.jpg",
+  "friendship-day": "/og/paper-boat/backdrop.jpg",
+  "proud-of-you": "/og/first-light.jpg",
+  "thank-you": "/og/dandelion/backdrop.jpg",
+  "teachers-day": "/ch2-desk.webp",
+  "mothers-day": "/og/cafe/backdrop.jpg",
+  "fathers-day": "/og/paper-boat/backdrop.jpg",
+  congratulations: "/og/balloons/backdrop.jpg",
+  "reasons-i-love-you": "/og/ribbon/backdrop.jpg",
+  "open-when": "/ch5-night.webp",
+  proposal: "/ch3-sunset.webp",
+  "long-distance": "/og/train/backdrop.jpg",
+  "crush-confession": "/og/cafe/backdrop.jpg",
+  "just-because": "/og/butterflies/backdrop.jpg",
+  diwali: "/ch5-night.webp",
+  holi: "/ch4-dusk.webp",
+  "karwa-chauth": "/og/midnight.jpg",
+  eid: "/ch3-sunset.webp",
+};
+
+export function illustrationFor(id: string) {
+  return illustrations[id] ?? "/ch2-desk.webp";
+}
+
 export default function TemplateCard({
   template,
   index,
@@ -53,7 +88,6 @@ export default function TemplateCard({
     if (event.pointerType === "mouse") setHovered(true);
   };
 
-  const { primary, secondary, accent } = template.colors;
 
   return (
     <motion.article
@@ -76,57 +110,17 @@ export default function TemplateCard({
         } as CSSProperties
       }
     >
-      <div
-        // Long and soft. A gallery of love letters is a browsing surface, not a
-        // control panel — the lift should feel like paper being picked up, not
-        // like a button acknowledging a click.
-        className="relative flex h-full min-h-88 flex-col overflow-hidden rounded-3xl bg-white p-7 shadow-xs ring-1 ring-black/5 transition-[transform,box-shadow] duration-500 ease-out-soft group-active:scale-[0.99] group-active:duration-200 pointer-fine:group-hover:-translate-y-2 pointer-fine:group-hover:shadow-2xl"
-        style={{
-          backgroundImage: `linear-gradient(150deg, ${secondary}1f 0%, ${primary}0a 55%, transparent 100%)`,
-        }}
-      >
-        {/* The glow. Back after I wrongly stripped it — without it the grid was
-            flat white — but as a CSS keyframe rather than a motion component
-            per card, so the whole grid costs nothing per frame. */}
-        <div
-          aria-hidden
-          className="ll-card-glow pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full blur-3xl"
-          style={
-            {
-              backgroundColor: primary,
-              // Offsetting each card's cycle stops the grid from pulsing in
-              // unison, which reads as a strobe rather than as ambience.
-              "--ll-duration": `${9 + (index % 4)}s`,
-              "--ll-delay": `${(index % 5) * 0.8}s`,
-            } as CSSProperties
-          }
-        />
-
-        {/* Colour wash that deepens on hover, over a pre-painted layer so no
-            gradient is repainted per frame. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 pointer-fine:group-hover:opacity-100"
-          style={{
-            backgroundImage: `linear-gradient(150deg, ${secondary}33 0%, ${primary}14 60%, transparent 100%)`,
-          }}
-        />
-
-        {/* Header: category and popularity. */}
-        <div className="relative flex items-center justify-between gap-2">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase"
-            style={{
-              backgroundColor: `${primary}1a`,
-              color: accent,
-              boxShadow: `inset 0 0 0 1px ${primary}33`,
-            }}
-          >
-            {category?.emoji} {category?.name}
-          </span>
+      <div className="relative flex h-full flex-col overflow-hidden rounded-2xl bg-white px-5 pb-5 transition-shadow duration-300 hover:shadow-(--ll-shadow-md)">
+        <div className="relative -mx-5 aspect-[2.3]">
+          <Image src={illustrationFor(template.id)} alt="" fill
+            sizes="(min-width:1024px) 360px, (min-width:768px) 46vw, 94vw"
+            className="object-cover" />
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-[#91405e]">{category?.name}</span>
 
           {template.popularity && template.popularity >= 4 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[11px] font-medium text-amber-600">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[11px] font-medium text-amber-900">
               <Star size={11} fill="currentColor" />
               Popular
             </span>
@@ -143,15 +137,9 @@ export default function TemplateCard({
           face also leaves faster than the incoming one arrives, so they are
           never both at full strength at the same moment.
         */}
-        <div className="relative my-7 flex flex-1 items-center justify-center">
+        <div className="relative my-4 flex min-h-28 flex-1 items-center justify-center">
           <div className="flex flex-col items-center text-center transition-[opacity,transform,filter] duration-400 ease-out-soft pointer-fine:group-hover:-translate-y-2 pointer-fine:group-hover:blur-[3px] pointer-fine:group-hover:opacity-0">
-            <div
-              className="mb-5 flex h-24 w-24 items-center justify-center rounded-full text-6xl leading-none drop-shadow-xs"
-              style={{ backgroundColor: `${primary}14` }}
-            >
-              {template.emoji}
-            </div>
-            <h3 className="font-serif text-2xl font-bold text-foreground/90">
+            <h3 className="font-valty text-3xl text-(--ll-ink-900)">
               {template.name}
             </h3>
             <p className="mt-2.5 line-clamp-2 max-w-60 text-sm leading-relaxed text-muted-foreground">
@@ -168,14 +156,14 @@ export default function TemplateCard({
           >
             <span
               className="font-serif text-5xl leading-none"
-              style={{ color: `${primary}40` }}
+              style={{ color: "var(--ll-rose-300)" }}
             >
               &ldquo;
             </span>
             <Typewriter
               text={template.previewText}
               // Waits for the face above to be most of the way gone, so the
-              // quote is never typing over the emoji it is replacing.
+              // quote is never typing over the title it is replacing.
               active={hovered}
               startDelayMs={260}
               speedMs={20}
@@ -188,7 +176,7 @@ export default function TemplateCard({
         {/* Footer: meta on the left, actions on the right. They share a row
             now — the actions used to float over the meta line and cover it. */}
         <div className="relative flex items-end justify-between gap-3 border-t border-black/5 pt-5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground/80">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--ll-ink-700)">
             {template.estimatedTime && (
               <span className="inline-flex items-center gap-1.5">
                 <Clock size={13} />
@@ -218,7 +206,7 @@ export default function TemplateCard({
 
             <span
               aria-hidden
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-linear-to-br from-primary to-pink-600 text-white shadow-md transition-transform duration-400 ease-out-soft group-active:scale-[0.94] group-active:duration-150 pointer-fine:group-hover:scale-110"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#be245a] text-white shadow-md transition-transform duration-400 ease-out-soft group-active:scale-[0.94] group-active:duration-150 pointer-fine:group-hover:scale-110"
             >
               <ArrowRight size={19} />
             </span>
@@ -236,7 +224,7 @@ export default function TemplateCard({
         */}
         <Link
           href={`/templates/${template.id}`}
-          className="absolute inset-0 z-10 rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2"
+          className="absolute inset-0 z-10 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2"
         >
           <span className="sr-only">Customize the {template.name} template</span>
         </Link>
