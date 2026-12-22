@@ -4,10 +4,10 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SCENES, type SceneFamily, type SceneId } from "@/lib/scenes";
-import { FAMILIES } from "@/components/card/scenes/families";
+import { lookOf } from "@/components/card/scenes/families";
 
-export const FAMILY_ORDER: SceneFamily[] = ["love", "confession", "birthday", "new-year", "diwali"];
-export const FAMILY_LABEL: Record<SceneFamily, string> = { love: "Love", confession: "Confession", birthday: "Birthday", "new-year": "New Year", diwali: "Diwali" };
+export const FAMILY_ORDER: SceneFamily[] = ["love", "confession", "birthday", "christmas", "new-year", "diwali"];
+export const FAMILY_LABEL: Record<SceneFamily, string> = { love: "Love", confession: "Confession", birthday: "Birthday", christmas: "Christmas", "new-year": "New Year", diwali: "Diwali" };
 /** Poster for the bright (daylight) scenes; the night ones use their family's backdrop. */
 export const DAYLIGHT_POSTER = "linear-gradient(180deg, #fde7ef 0%, #f9cddb 100%)";
 
@@ -15,7 +15,7 @@ export const posterFor = (id: SceneId) => {
   if (id === "between-us") return "url(/openings/bridge-sky.webp) center / cover";
   if (id === "midnight" || id === "first-light") return `url(/og/${id}.jpg) center / cover`;
   const s = SCENES.find((x) => x.id === id)!;
-  return s.daylight ? DAYLIGHT_POSTER : (FAMILIES[s.family].poster ?? FAMILIES[s.family].backdrop);
+  return s.daylight ? DAYLIGHT_POSTER : (lookOf(s.id).poster ?? lookOf(s.id).backdrop);
 };
 
 /** A slight, fixed tilt per stamp, so the row looks laid down by hand. */

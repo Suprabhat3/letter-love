@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { getTemplateById } from "@/lib/templates";
-import { getCard } from "@/lib/supabase";
+import { getCard, getOwnPhotos } from "@/lib/supabase";
 import { createCard, updateCard } from "@/lib/cards-client";
 import { useAuth } from "@/lib/auth-context";
 import type { SharedCard } from "@/lib/types";
@@ -39,6 +39,10 @@ import {
 } from "lucide-react";
 import BridgeMaker from "@/components/BridgeMaker";
 import { readPath } from "@/lib/bridge";
+import StarMaker from "@/components/StarMaker";
+import { citySigns } from "@/lib/city";
+import PhotoPicker, { photoSlots, usePhotoSlots, type PhotoSlots } from "@/components/PhotoPicker";
+import { ROOF_FIELDS, roofMoments } from "@/lib/rooftop";
 import { defaultSceneFor, isSceneId, scenesForTemplate, type SceneId } from "@/lib/scenes";
 
 const ScenePlayer = dynamic(() => import("@/components/card/scenes/ScenePlayer"), {
@@ -60,6 +64,8 @@ interface Draft {
   /** "" is the classic envelope. */
   envelope?: boolean;
   scene?: SceneId | "";
+  /** One per photo slot. Uploaded already, so a draft only needs their ids and URLs. */
+  photos?: PhotoSlots;
 }
 
 function readDraft(id: string): Draft | null {
@@ -73,6 +79,7 @@ function readDraft(id: string): Draft | null {
       content: parsed.content ?? {},
       font: parsed.font ?? "default",
       scene: parsed.scene === "" || isSceneId(parsed.scene) ? parsed.scene : undefined,
+      photos: Array.isArray(parsed.photos) ? parsed.photos : undefined,
     };
   } catch {
     return null;
@@ -94,12 +101,19 @@ function EditorLoader({ id, editId, scope, owner }: {
   id: string; editId: string | null; scope: string; owner: string;
 }) {
   const [card, setCard] = useState<SharedCard | null>();
+  const [photos, setPhotos] = useState<PhotoSlots>([]);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!editId) return;
     let active = true;
-    getCard(editId).then(result => {
-      if (active) setCard(result?.data && result.template_id === id ? result : null);
+    const slots = getTemplateById(id)?.photoSlots ?? 0;
+    Promise.all([getCard(editId), slots ? getOwnPhotos(editId) : []]).then(([result, own]) => {
+      if (!active) return;
+      setPhotos(photoSlots(slots, Array.from({ length: slots }, (_, i) => {
+        const photo = own.find(({ slot }) => slot === i);
+        return photo && { id: photo.id, url: photo.url, width: photo.width, height: photo.height };
+      })));
+      setCard(result?.data && result.template_id === id ? result : null);
     }).catch(() => { if (active) setCard(null); });
     return () => { active = false; };
   }, [editId, id, attempt]);
@@ -116,11 +130,11 @@ function EditorLoader({ id, editId, scope, owner }: {
       </>}
     </main>;
   }
-  return <Editor id={id} card={card} scope={scope} owner={owner} />;
+  return <Editor id={id} card={card} savedPhotos={photos} scope={scope} owner={owner} />;
 }
 
-function Editor({ id, card, scope, owner }: {
-  id: string; card?: SharedCard | null; scope: string; owner: string;
+function Editor({ id, card, savedPhotos, scope, owner }: {
+  id: string; card?: SharedCard | null; savedPhotos: PhotoSlots; scope: string; owner: string;
 }) {
   const searchParams = useSearchParams();
   const editId = card?.id;
@@ -129,15 +143,17 @@ function Editor({ id, card, scope, owner }: {
   const template = getTemplateById(id);
   const storageId = owner + scope;
   const guestId = "guest" + scope;
+  const slotCount = template?.photoSlots ?? 0;
   const [original] = useState<Draft>(() => {
+    const photos = photoSlots(slotCount, savedPhotos);
     if (card) {
       const style = readCardStyle(card.data);
       return { content: readCardContent(card.data), font: style.font,
-        envelope: style.envelope.enabled, scene: style.scene ?? "" };
+        envelope: style.envelope.enabled, scene: style.scene ?? "", photos };
     }
     return { content: {}, font: "default", envelope: true,
       scene: scenesForTemplate(id).find(option => option.id === searchParams.get("scene"))?.id
-        ?? defaultSceneFor(id) ?? "" };
+        ?? defaultSceneFor(id) ?? "", photos };
   });
   const [{ draft, transferGuest }] = useState(() => {
     const own = readDraft(storageId);
@@ -151,6 +167,8 @@ function Editor({ id, card, scope, owner }: {
   const [font, setFont] = useState((draft ?? original).font);
   const [envelope, setEnvelope] = useState(draft?.envelope ?? original.envelope ?? true);
   const [scene, setScene] = useState<SceneId | "">(draft?.scene ?? original.scene ?? "");
+  const slots = usePhotoSlots(photoSlots(slotCount, (draft ?? original).photos));
+  const { photos } = slots;
   const [invalid, setInvalid] = useState<string[]>([]);
   const lastField = useRef<HTMLElement | null>(null);
   const preview = useRef<HTMLDivElement>(null);
@@ -202,7 +220,7 @@ function Editor({ id, card, scope, owner }: {
   // guest writing when returning from an explicit sign-in in the editor.
   useEffect(() => {
     try {
-      const current: Draft = { content: formData, font, envelope, scene };
+      const current: Draft = { content: formData, font, envelope, scene, photos };
       if (createdCardLink || JSON.stringify(current) === JSON.stringify(original)) {
         sessionStorage.removeItem(draftKey(storageId));
       } else {
@@ -212,7 +230,7 @@ function Editor({ id, card, scope, owner }: {
     } catch {
       // Storage may be unavailable in a private browsing session.
     }
-  }, [formData, font, envelope, scene, storageId, original, createdCardLink, transferGuest, guestId, draft]);
+  }, [formData, font, envelope, scene, photos, storageId, original, createdCardLink, transferGuest, guestId, draft]);
 
   // Prefill a reply from the letter it answers.
   //
@@ -264,6 +282,8 @@ function Editor({ id, card, scope, owner }: {
       const next = { ...prev };
       const put = (key: string, value: string) => {
         if (!value) return;
+        const max = template?.fields.find((field) => field.name === key)?.maxLength;
+        if (max && value.length > max) return; // would not fit its sign
         if (keepTyped && prev[key]?.trim()) return;
         next[key] = value;
       };
@@ -332,6 +352,7 @@ function Editor({ id, card, scope, owner }: {
   }
 
   const example = mode === "choose";
+  const moments = scene === "from-where-i-stood" ? roofMoments(formData, photos.map((photo) => photo?.url)) : undefined;
   const previewContent = example ? demoContent(template) : formData;
   const isGarden = id === "wish-garden";
   const noun = isGarden ? "garden" : "letter";
@@ -357,6 +378,12 @@ function Editor({ id, card, scope, owner }: {
       return;
     }
 
+    if (scene && slots.busy) {
+      setError("One of your photos is still being added. Wait a moment, then try again.");
+      requestAnimationFrame(() => document.getElementById("editor-error")?.focus());
+      return;
+    }
+
     setIsSubmitting(true);
 
     const style: CardStyle = {
@@ -369,13 +396,20 @@ function Editor({ id, card, scope, owner }: {
       delete content.bridgePath;
       delete content.bridgeCoat;
     }
+    if (scene !== "whole-city") delete content.starPath;
+    if (scene !== "from-where-i-stood") for (const field of ROOF_FIELDS) delete content[field];
+    // Only the scene shows photos. They are left out of the request when there
+    // is nothing to change, so a letter without photos never depends on them.
+    const photoIds = photos.map((photo) => (scene && photo ? photo.id : null));
+    const before = original.photos?.map((photo) => photo?.id ?? null) ?? [];
+    const sendPhotos = JSON.stringify(photoIds) === JSON.stringify(before) ? undefined : photoIds;
     const payload = writeCardData(content, style);
 
     try {
       let resultId = "";
 
       if (editId) {
-        const result = await updateCard(editId, payload);
+        const result = await updateCard(editId, payload, sendPhotos);
         if ("error" in result) {
           setError(result.error);
           setIsSubmitting(false);
@@ -383,7 +417,7 @@ function Editor({ id, card, scope, owner }: {
         }
         resultId = editId;
       } else {
-        const result = await createCard(template.id, payload, replyTo);
+        const result = await createCard(template.id, payload, replyTo, sendPhotos);
         if ("error" in result) {
           setError(result.error);
           setIsSubmitting(false);
@@ -459,7 +493,8 @@ function Editor({ id, card, scope, owner }: {
     </div>
 
     <div className="space-y-5">
-      {template.fields.map((field) => (
+      {/* The three moments sit with their photos, under the opening. */}
+      {template.fields.filter(({ name }) => !(ROOF_FIELDS as readonly string[]).includes(name)).map((field) => (
         <div key={field.name} className="relative group">
           <label htmlFor={"field-" + field.name} className="block text-sm font-medium text-foreground/80 mb-2">
             {field.label}
@@ -527,6 +562,7 @@ function Editor({ id, card, scope, owner }: {
               aria-invalid={invalid.includes(field.name)}
               aria-describedby={invalid.includes(field.name) ? "editor-error" : undefined}
               placeholder={field.placeholder}
+              maxLength={field.maxLength}
               value={formData[field.name] || ""}
               onChange={(e) =>
                 handleInputChange(field.name, e.target.value)
@@ -549,6 +585,8 @@ function Editor({ id, card, scope, owner }: {
           to={previewContent.recipientName ?? ""}
           from={previewContent.senderName ?? ""}
           bridge={{ path: formData.bridgePath, coat: formData.bridgeCoat }}
+          city={scene === "whole-city" ? { signs: citySigns(previewContent, previewContent.recipientName ?? ""), star: formData.starPath } : undefined}
+          moments={moments}
           year={previewContent.years}
           wish={previewContent.wish}
           age={previewContent.age}
@@ -770,7 +808,7 @@ function Editor({ id, card, scope, owner }: {
 
               {mode !== "choose" && (
                 <>
-              {id === "new-year" && !editId && (
+              {(id === "new-year" || id === "from-where-i-stood") && !editId && (
                 <Link href="/templates/wish-garden" className="mt-6 block rounded-2xl bg-[#153e40] p-4 text-amber-50">
                   <span className="block font-serif text-xl">Sharing with everyone?</span>
                   <span className="text-sm">Create one garden where each visitor plants a New Year wish →</span>
@@ -838,6 +876,8 @@ function Editor({ id, card, scope, owner }: {
                       </span>
                     </button>
                   </div>
+                  {scene === "whole-city" && <StarMaker key={String(restored)} value={formData.starPath} change={(v) => handleInputChange("starPath", v)} />}
+                  {scene === "from-where-i-stood" && <PhotoPicker slots={slots} lines={formData} onLine={handleInputChange} />}
                   {scene === "between-us" && <BridgeMaker data={formData} change={handleInputChange} />}
                   {scene && (
                     <button

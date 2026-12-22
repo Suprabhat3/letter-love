@@ -6,6 +6,11 @@ import { suggestReplyTemplate } from "@/lib/reply";
 import type { SceneFamily } from "@/lib/scenes";
 
 const TONES: Record<SceneFamily, { button: string; emoji: string; note: string }> = {
+  christmas: {
+    button: "bg-[#ffcf6b] text-[#3a1a08] pointer-fine:hover:bg-[#ffdd92]",
+    emoji: "⭐",
+    note: "text-indigo-100/70",
+  },
   "new-year": {
     button: "bg-amber-200 text-indigo-950 pointer-fine:hover:bg-amber-100",
     emoji: "✨",

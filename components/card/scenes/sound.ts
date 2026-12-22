@@ -485,6 +485,14 @@ export class Sound {
     this.noiseBurst({ dur: 0.9, type: "bandpass", f0: 900, f1: 500, q: 0.4, gain: 0.12 * k, attack: 0.12 });
   }
 
+  /** An auto-rickshaw's rubber-bulb horn: two honks, slightly out of tune. */
+  honk() {
+    for (const at of [0, 0.17]) {
+      this.tone({ at, dur: 0.13, type: "sawtooth", f0: 415, f1: 392, gain: 0.05, attack: 0.008 });
+      this.tone({ at, dur: 0.13, type: "square", f0: 523, f1: 498, gain: 0.025, attack: 0.008 });
+    }
+  }
+
   /** A soft drone under the whole scene: a tanpura for Diwali, a warm pad for love. */
   startDrone(kind: "tanpura" | "pad" | "music" = "tanpura") {
     const { ctx, master } = this;

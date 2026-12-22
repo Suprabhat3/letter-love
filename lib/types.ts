@@ -1,6 +1,7 @@
 // Template & Card Types for LetterLove
 
 import type { ResolvedCardStyle } from "./cardStyle";
+import type { CardPhoto } from "./photos";
 import type { ReactionCounts } from "./reactions";
 
 // Feeling-based categories (extensible)
@@ -25,6 +26,8 @@ export interface TemplateField {
   placeholder: string;
   type: "text" | "textarea" | "select";
   required: boolean;
+  /** Longest text that fits where this field is shown. */
+  maxLength?: number;
   options?: string[]; // For select type
 }
 
@@ -45,6 +48,8 @@ export interface Template {
   tags?: string[];
   popularity?: number; // 1-5
   estimatedTime?: string;
+  /** How many photos the sender can add. Absent: none are accepted. */
+  photoSlots?: number;
 }
 
 // Data structure for user-filled card
@@ -88,6 +93,8 @@ export interface PublicCard {
   templateId: string;
   content: Record<string, string>;
   style: ResolvedCardStyle;
+  /** Sorted by slot. Empty unless the template has `photoSlots`. */
+  photos: CardPhoto[];
   createdAt: string;
   /**
    * Engagement, server-rendered so the reaction bar arrives with real numbers

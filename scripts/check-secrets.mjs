@@ -21,7 +21,7 @@ const ALLOWED = new Set([
   "scripts/check-secrets.mjs",
 ]);
 
-const FORBIDDEN = [/SERVICE_ROLE/, /VIEWER_SALT/, /CRON_SECRET/];
+const FORBIDDEN = [/SERVICE_ROLE/, /VIEWER_SALT/, /CRON_SECRET/, /IMAGEKIT_PRIVATE/];
 
 async function* walk(dir) {
   let entries;

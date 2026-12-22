@@ -10,8 +10,8 @@ import { supabase } from "./supabase";
 import type { StoredCardData } from "./cardStyle";
 import { rememberClaimToken } from "./claim";
 
-async function authHeaders(): Promise<HeadersInit> {
-  const headers: HeadersInit = { "Content-Type": "application/json" };
+export async function authHeaders(contentType = "application/json"): Promise<HeadersInit> {
+  const headers: HeadersInit = { "Content-Type": contentType };
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -51,11 +51,13 @@ export async function createCard(
   data: StoredCardData,
   /** The card this one answers, when it was started from a "Reply" button. */
   replyTo?: string | null,
+  /** Ids from `uploadPhoto`, one per slot. */
+  photos?: (string | null)[],
 ): Promise<{ id: string } | { error: string }> {
   const result = await call<{ id: string; claimToken?: string }>(
     "POST",
     "/api/cards",
-    { templateId, data, replyTo: replyTo ?? undefined },
+    { templateId, data, replyTo: replyTo ?? undefined, photos },
   );
   if ("error" in result) return result;
 
@@ -67,12 +69,20 @@ export async function createCard(
 export async function updateCard(
   id: string,
   data: StoredCardData,
+  /** Replaces every photo on the card. Leave out to keep them. */
+  photos?: (string | null)[],
 ): Promise<{ success: true } | { error: string }> {
   const result = await call<{ success: true }>("PATCH", "/api/cards", {
     id,
     data,
+    photos,
   });
   return "error" in result ? result : { success: true };
+}
+
+/** Delete one of your cards, and any photos on it. */
+export async function deleteCard(id: string): Promise<boolean> {
+  return !("error" in (await call<{ success: true }>("DELETE", "/api/cards", { id })));
 }
 
 /**

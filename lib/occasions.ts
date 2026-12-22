@@ -50,7 +50,8 @@ export const OCCASIONS: Occasion[] = [
   { templateId: "teachers-day", name: "Teacher's Day", date: "2026-09-05", leadDays: 6 },
   { templateId: "karwa-chauth", name: "Karwa Chauth", date: "2026-10-29", leadDays: 6 },
   { templateId: "diwali", name: "Diwali", date: "2026-11-08", leadDays: 12 },
-  { templateId: "new-year", name: "New Year", date: "2027-01-01", leadDays: 10 },
+  { templateId: "whole-city", name: "Christmas", date: "2026-12-25", leadDays: 14 },
+  { templateId: "from-where-i-stood", name: "New Year", date: "2027-01-01", leadDays: 10 },
 
   // ---- 2027 -------------------------------------------------------------
   { templateId: "valentine-ask", name: "Valentine's Day", date: "2027-02-14", leadDays: 12 },
@@ -63,7 +64,8 @@ export const OCCASIONS: Occasion[] = [
   { templateId: "teachers-day", name: "Teacher's Day", date: "2027-09-05", leadDays: 6 },
   { templateId: "karwa-chauth", name: "Karwa Chauth", date: "2027-10-18", leadDays: 6 },
   { templateId: "diwali", name: "Diwali", date: "2027-10-29", leadDays: 12 },
-  { templateId: "new-year", name: "New Year", date: "2028-01-01", leadDays: 10 },
+  { templateId: "whole-city", name: "Christmas", date: "2027-12-25", leadDays: 14 },
+  { templateId: "from-where-i-stood", name: "New Year", date: "2028-01-01", leadDays: 10 },
 ];
 
 /** Shown when nothing is coming up — the most broadly useful template. */

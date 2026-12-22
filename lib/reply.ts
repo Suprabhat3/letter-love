@@ -17,12 +17,14 @@ const REPLY_TEMPLATE: Record<string, string> = {
 
   // Festivals: wish them back with the same festival. This is the one place
   // where echoing the template is correct — that is literally the custom.
+  "whole-city": "whole-city",
   diwali: "diwali",
   rakhi: "rakhi",
   holi: "holi",
   eid: "eid",
   "karwa-chauth": "karwa-chauth",
   "new-year": "new-year",
+  "from-where-i-stood": "from-where-i-stood",
   "friendship-day": "friendship-day",
 
   // Gratitude and praise are answered, not returned in kind: replying to

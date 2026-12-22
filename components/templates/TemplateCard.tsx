@@ -38,6 +38,8 @@ const illustrations: Record<string, string> = {
   "birthday-wish": "/og/wish/backdrop.jpg",
   "sorry-card": "/og/drafts/backdrop.jpg",
   "miss-you": "/og/train/backdrop.jpg",
+  "whole-city": "/og/whole-city.jpg",
+  "from-where-i-stood": "/og/rooftop.jpg",
   "new-year": "/og/midnight.jpg",
   "wish-garden": "/openings/garden.jpg",
   "best-friend": "/og/balloons/backdrop.jpg",

@@ -40,6 +40,9 @@ export const LIMITS = {
   card_view: 1000,
   card_react: 500,
   garden_plant: 500,
+
+  // Each one stores a file. Generous for the same CGNAT reason as anon_create.
+  photo_upload: 100,
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;
@@ -57,6 +60,7 @@ const MESSAGES: Record<LimitKind, string> = {
   ai_letter:
     "You have written a lot of letters with AI today. Please try again tomorrow.",
   card_view: "Too many requests from your network. Please try again later.",
+  photo_upload: "You have added a lot of photos today. Please try again tomorrow.",
   garden_plant: "Too many requests from your network. Please try again later.",
   card_react: "Too many requests from your network. Please try again later.",
 };

@@ -21,12 +21,14 @@ import {
   valentineTheme,
 } from "./themes/interactive";
 import {
+  christmasTheme,
   diwaliTheme,
   eidTheme,
   holiTheme,
   karwaChauthTheme,
   newYearTheme,
   rakhiTheme,
+  rooftopTheme,
 } from "./themes/festival";
 import {
   bestFriendTheme,
@@ -66,12 +68,14 @@ const DRAFTS: Record<string, ThemeDraft> = {
 
   // Phase 6. Every one of these is config — no component was written for any
   // of them, which was the entire point of the theme engine.
+  "whole-city": christmasTheme,
   diwali: diwaliTheme,
   rakhi: rakhiTheme,
   holi: holiTheme,
   eid: eidTheme,
   "karwa-chauth": karwaChauthTheme,
   "new-year": newYearTheme,
+  "from-where-i-stood": rooftopTheme,
 
   "best-friend": bestFriendTheme,
   "friendship-day": friendshipDayTheme,

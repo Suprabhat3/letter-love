@@ -7,20 +7,23 @@ import { useReducedMotion } from "motion/react";
 import { Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { isStationery, SCENES, type SceneFamily, type SceneId } from "@/lib/scenes";
 import StampPicker, { posterFor } from "./chapters/StampPicker";
-import { FAMILIES } from "@/components/card/scenes/families";
+import { lookOf } from "@/components/card/scenes/families";
 import { Sound } from "@/components/card/scenes/sound";
 import type { SceneIO } from "@/components/card/scenes/engine";
 import ArtBand from "./chapters/ArtBand";
+import { citySigns } from "@/lib/city";
+import { roofMoments } from "@/lib/rooftop";
 import { DEMO_FROM, useDemoName } from "./chapters/demoName";
 
 // The scene code (all ten scenes) downloads only once the window is near the screen.
 const SceneStage = dynamic(() => import("./chapters/SceneStage"), { ssr: false });
 
 const DEFAULT_SCENE: SceneId = "petal-rain"; // the hero's cherry tree, at sunset
-/** The template each family's scenes come with (lib/scenes.ts TEMPLATE_SCENES). */
+/** The template each family's scenes come with; the rooftop has its own (lib/scenes.ts TEMPLATE_SCENES). */
 const TEMPLATE_FOR: Record<SceneFamily, string> = {
   love: "love-letter",
   confession: "crush-confession",
+  christmas: "whole-city",
   "new-year": "new-year",
   diwali: "diwali",
   birthday: "birthday-wish",
@@ -50,7 +53,7 @@ export default function OpeningScenes() {
   const [soundOn, setSoundOn] = useState(false);
 
   const meta = SCENES.find((s) => s.id === scene)!;
-  const look = FAMILIES[meta.family];
+  const look = lookOf(scene);
   const playing = near && (!reduce || allowed);
   const light = meta.daylight; // a bright scene needs dark chrome
 
@@ -101,6 +104,8 @@ export default function OpeningScenes() {
     // The birthday scenes light the age in candles and carry the wish in balloons.
     // (Only for them: the Diwali lanterns carry a wish of their own.)
     ...(meta.family === "birthday" && { age: "25", wish: "May this year be your happiest yet" }),
+    ...(scene === "whole-city" && { city: { signs: citySigns({}, to) } }),
+    ...(scene === "from-where-i-stood" && { moments: roofMoments({}) }),
     seed: "landing",
     sound,
     hint: setHint,
@@ -187,7 +192,7 @@ export default function OpeningScenes() {
             <div className="flex items-center gap-2 shrink-0">
               {finale && (
                 <Link
-                  href={`/templates/${TEMPLATE_FOR[meta.family]}?scene=${scene}`}
+                  href={`/templates/${scene === "from-where-i-stood" ? scene : TEMPLATE_FOR[meta.family]}?scene=${scene}`}
                   className="ll-rise-in ll-btn ll-btn-primary !px-5 !py-3 !text-[15px]"
                 >
                   Use this opening

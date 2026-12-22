@@ -11,7 +11,8 @@ import {
 import ShareModal from "@/components/ShareModal";
 import LetterLoveLogo from "@/components/LetterLoveLogo";
 import { useAuth } from "@/lib/auth-context";
-import { deleteCard, getUserCards, getShareUrl } from "@/lib/supabase";
+import { deleteCard } from "@/lib/cards-client";
+import { getUserCards, getShareUrl } from "@/lib/supabase";
 import { getTemplateById } from "@/lib/templates";
 import type { SharedCard } from "@/lib/types";
 import { readCardContent, readCardStyle } from "@/lib/cardStyle";
@@ -299,7 +300,7 @@ function Collection({ userId, name, email }: { userId: string; name?: string; em
       <ShareModal key={sharing?.card.id} isOpen={!!sharing} onClose={() => setSharing(null)}
         shareUrl={sharing ? getShareUrl(sharing.card.id) : ""} garden={sharing?.garden} />
       {removing && (
-        <DeleteDialog letter={removing} userId={userId} close={() => setRemoving(null)}
+        <DeleteDialog letter={removing} close={() => setRemoving(null)}
           onDeleted={() => setCards(rows => rows?.filter(row => row.id !== removing.card.id) ?? null)} />
       )}
     </section>
@@ -434,9 +435,8 @@ function LetterActivity({ letter }: { letter: Letter }) {
   );
 }
 
-function DeleteDialog({ letter, userId, close, onDeleted }: {
+function DeleteDialog({ letter, close, onDeleted }: {
   letter: Letter;
-  userId: string;
   close: () => void;
   onDeleted: () => void;
 }) {
@@ -454,7 +454,7 @@ function DeleteDialog({ letter, userId, close, onDeleted }: {
     setBusy(true);
     setFailed(false);
     try {
-      if (await deleteCard(letter.card.id, userId)) {
+      if (await deleteCard(letter.card.id)) {
         onDeleted();
         close();
         return;

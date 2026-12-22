@@ -1,11 +1,14 @@
+import { after } from "next/server";
 import { ApiError, clientKey, readJson, withHandler } from "@/lib/api";
 import { getUser, requireUser } from "@/lib/auth-server";
 import {
   createCardRow,
+  deleteCardRow,
   normaliseCardData,
   updateCardRow,
 } from "@/lib/cards-server";
 import { linkReply } from "@/lib/engagement-server";
+import { sweepPhotos } from "@/lib/photos-server";
 import { enforceLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -38,6 +41,7 @@ export const POST = withHandler(async (request) => {
   const created = await createCardRow({
     templateId: requireString(body.templateId, "templateId"),
     data: normaliseCardData(body.data),
+    photos: body.photos,
     userId: user?.id ?? null,
   });
 
@@ -59,8 +63,22 @@ export const PATCH = withHandler(async (request) => {
   await updateCardRow({
     id: requireString(body.id, "id"),
     data: normaliseCardData(body.data),
+    photos: body.photos,
     userId: user.id,
   });
+  // Whatever photo this edit replaced should not stay online.
+  if (body.photos !== undefined) after(sweepPhotos);
+
+  return { success: true };
+});
+
+/** Delete a card you own, and its photos with it. */
+export const DELETE = withHandler(async (request) => {
+  const body = await readJson(request);
+  const user = await requireUser(request);
+
+  await deleteCardRow(requireString(body.id, "id"), user.id);
+  after(sweepPhotos);
 
   return { success: true };
 });

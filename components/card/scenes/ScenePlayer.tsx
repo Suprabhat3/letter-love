@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Mail, Volume2, VolumeX } from "lucide-react";
 import type { SceneId } from "@/lib/scenes";
 import { isStationery, SCENES } from "@/lib/scenes";
-import { FAMILIES } from "./families";
+import { lookOf } from "./families";
 import { useScene, type SceneFactory, type SceneIO } from "./engine";
 import { Sound } from "./sound";
 import Stationery, { type StationeryProps } from "./Stationery";
@@ -17,6 +17,8 @@ export interface ScenePlayerProps {
   to: string;
   from: string;
   bridge?: SceneIO["bridge"];
+  city?: SceneIO["city"];
+  moments?: SceneIO["moments"];
   year?: string;
   wish?: string;
   age?: string;
@@ -75,7 +77,7 @@ export default function ScenePlayer(props: ScenePlayerProps) {
   return <CanvasPlayer {...props} scene={props.scene} />;
 }
 
-function CanvasPlayer({ scene, to, from, wish, bridge, year, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
+function CanvasPlayer({ scene, to, from, wish, bridge, city, moments, year, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
   const [own] = useState(() => (shared ? null : new Sound()));
   const sound = shared ?? own!;
   const [muted, setMuted] = useState(() => {
@@ -132,7 +134,7 @@ function CanvasPlayer({ scene, to, from, wish, bridge, year, age, seed, onDone, 
   }, [leave]);
 
   const meta = SCENES.find((s) => s.id === scene)!;
-  const look = FAMILIES[meta.family];
+  const look = lookOf(scene);
 
   /** Audio can only start inside a gesture, so the first touch anywhere unlocks it. */
   const unlock = () => {
@@ -159,6 +161,8 @@ function CanvasPlayer({ scene, to, from, wish, bridge, year, age, seed, onDone, 
     from,
     wish,
     bridge,
+    city,
+    moments,
     year,
     age,
     seed,

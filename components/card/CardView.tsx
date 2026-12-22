@@ -20,7 +20,9 @@ import SceneGate from "./scenes/SceneGate";
 import Stationery from "./scenes/Stationery";
 import { track } from "@/lib/analytics";
 import { isStationery, sceneFamily, scenesForTemplate } from "@/lib/scenes";
-import { FAMILIES } from "./scenes/families";
+import { citySigns } from "@/lib/city";
+import { ROOF_FIELDS, roofMoments } from "@/lib/rooftop";
+import { lookOf } from "./scenes/families";
 import { getFontClasses } from "@/lib/fonts";
 import ReactionBar from "./ReactionBar";
 import ReplyCta from "./ReplyCta";
@@ -60,7 +62,7 @@ export default function CardView({ card }: { card: PublicCard }) {
     ? style.scene
     : undefined;
   const family = scene ? sceneFamily(scene) : undefined;
-  const look = family ? FAMILIES[family] : undefined;
+  const look = scene ? lookOf(scene) : undefined;
 
   // A card with no envelope is revealed from the start — which is every card
   // written before the envelope shipped. See readCardStyle: a link someone has
@@ -275,6 +277,10 @@ export default function CardView({ card }: { card: PublicCard }) {
           from={content.senderName?.trim() ?? ""}
           message={content.message?.trim() || look.messageFallback}
           bridge={{ persist: true, path: content.bridgePath, coat: content.bridgeCoat, planted: Boolean(counts["❤️"]) }}
+          city={scene === "whole-city" ? { signs: citySigns(content, content.recipientName?.trim() ?? ""), star: content.starPath } : undefined}
+          moments={scene === "from-where-i-stood"
+            ? roofMoments(content, ROOF_FIELDS.map((_, i) => card.photos.find(({ slot }) => slot === i)?.url))
+            : undefined}
           year={content.years}
           wish={content.wish}
           age={content.age}

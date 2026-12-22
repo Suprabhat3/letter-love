@@ -13,6 +13,13 @@ import {
 import type { SceneFamily } from "@/lib/scenes";
 
 const TONES: Record<SceneFamily, { label: string; group: string; on: string; off: string; count: string }> = {
+  christmas: {
+    label: "text-indigo-100/75",
+    group: "border-indigo-200/20 bg-white/5",
+    on: "scale-105 bg-amber-300/25",
+    off: "scale-100 pointer-fine:hover:bg-white/10 focus-visible:bg-white/10",
+    count: "text-indigo-100/80",
+  },
   "new-year": {
     label: "text-sky-100/75",
     group: "border-sky-200/20 bg-white/5",

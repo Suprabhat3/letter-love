@@ -68,7 +68,7 @@ export default function StoryShareButton({
       // `transition-all`, which would also animate the disabled opacity swap
       // and make "Preparing…" fade in late.
       className={`rounded-full border px-5 py-2 text-xs font-medium shadow-sm transition-[background-color,color,transform] duration-200 ease-out-strong active:scale-[0.97] active:duration-100 disabled:opacity-60 ${
-        tone === "diwali" || tone === "new-year"
+        tone === "diwali" || tone === "new-year" || tone === "christmas"
           ? "border-amber-200/20 bg-white/5 text-amber-100/70 hover:bg-white/10 hover:text-amber-50"
           : tone === "love"
             ? "border-rose-200/20 bg-white/5 text-rose-100/70 hover:bg-white/10 hover:text-rose-50"

@@ -508,3 +508,104 @@ export const newYearTheme: ThemeDraft = {
     secondaryColor: "secondary",
   },
 };
+
+/** The page behind the editor's preview: a snowy night with the tree lights on. */
+export const christmasTheme: ThemeDraft = {
+  id: "whole-city",
+  name: "The Whole City",
+  palette: {
+    primary: "#ffcf6b",
+    secondary: "#cfd4ff",
+    accent: "#5fc48f",
+    ink: "#f3f1ff",
+    paper: "#12153f",
+    glow: "#ffb648",
+  },
+  surface: { kind: "gradient", from: "#1b1f55", to: "#0a0c2a", angleDeg: 170 },
+  frame: { kind: "rounded", radiusPx: 20, shadow: "2xl" },
+  layout: "centered-card",
+  ambient: {
+    enabled: true,
+    blobs: [
+      { anchor: "top-right", sizePx: 620, color: "glow", opacity: 0.22, durationSec: 12 },
+      { anchor: "bottom-left", sizePx: 680, color: "accent", opacity: 0.2, durationSec: 15, delaySec: 2 },
+    ],
+  },
+  decor: [
+    { kind: "float", phase: "always", count: 22, glyphs: ["❄", "•", "❅"], direction: "down", speedSec: [16, 30], sizeRem: 0.9, opacity: 0.55 },
+  ],
+  blocks: [
+    { type: "eyebrow", text: "Merry Christmas" },
+    { type: "title", field: "recipientName", fallback: "You", color: "primary", size: "lg" },
+    { type: "body", field: "message", fallback: "The lights look better with you around.", paced: true },
+    { type: "signature", field: "senderName", prefix: "—", fallback: "Yours" },
+    { type: "cta", label: "Send One Back", href: "/templates" },
+  ],
+  envelope: {
+    enabled: true,
+    sealEmoji: "⭐",
+    hint: "Tap to open",
+    paperColor: "#1b1f55",
+    flapColor: "accent",
+    liningColor: "primary",
+  },
+  og: {
+    title: "Merry Christmas",
+    mainIcon: "🎄",
+    decorations: "❄️",
+    bgGradient: "linear-gradient(135deg, #dfe3ff 0%, white 50%, #1f6b4a20 100%)",
+    primaryColor: "#1f6b4a",
+    secondaryColor: "secondary",
+  },
+};
+
+/** The page behind the editor's preview: a rooftop at midnight, bulbs on. */
+export const rooftopTheme: ThemeDraft = {
+  id: "from-where-i-stood",
+  name: "From Where I Stood",
+  palette: {
+    primary: "#ffcf80",
+    secondary: "#d9ccff",
+    accent: "#ff9fb8",
+    ink: "#f6f1ff",
+    paper: "#241a57",
+    glow: "#ffb06a",
+  },
+  surface: { kind: "gradient", from: "#33256f", to: "#1c124a", angleDeg: 170 },
+  frame: { kind: "rounded", radiusPx: 18, shadow: "2xl" },
+  layout: "centered-card",
+  ambient: {
+    enabled: true,
+    blobs: [
+      { anchor: "top-right", sizePx: 640, color: "glow", opacity: 0.24, durationSec: 12 },
+      { anchor: "bottom-left", sizePx: 680, color: "secondary", opacity: 0.16, durationSec: 16, delaySec: 2 },
+    ],
+  },
+  // Mirror tiles, turning in the light.
+  decor: [
+    { kind: "float", phase: "always", count: 20, glyphs: ["◆", "◇", "▪"], direction: "down", speedSec: [18, 32], sizeRem: 0.9, opacity: 0.5 },
+  ],
+  blocks: [
+    { type: "eyebrow", text: "Happy New Year" },
+    { type: "title", field: "recipientName", fallback: "You", color: "primary", size: "lg" },
+    { type: "body", field: "message", fallback: "The view was better with you in it.", paced: true },
+    { type: "signature", field: "senderName", prefix: "—", fallback: "Yours" },
+    { type: "cta", label: "Send One Back", href: "/templates" },
+  ],
+  envelope: {
+    enabled: true,
+    sealEmoji: "🪩",
+    hint: "Tap to open",
+    paperColor: "#33256f",
+    flapColor: "secondary",
+    liningColor: "primary",
+  },
+  og: {
+    title: "Happy New Year",
+    mainIcon: "🪩",
+    decorations: "✨",
+    bgGradient: "linear-gradient(135deg, #e9e2ff 0%, white 50%, #ffb06a20 100%)",
+    primaryColor: "#5a2a8c",
+    secondaryColor: "secondary",
+  },
+};

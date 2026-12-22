@@ -16,6 +16,8 @@ import {
   writeCardData,
   type StoredCardData,
 } from "./cardStyle";
+import { readPhotoIds, type CardPhoto } from "./photos";
+import { getCardPhotos, setCardPhotos } from "./photos-server";
 import { readReactionCounts } from "./reactions";
 import { getTemplateById } from "./templates";
 import type { PublicCard } from "./types";
@@ -71,12 +73,13 @@ export function generateClaimToken(): string {
 // `data` JSONB — and anything else that lands on the table later, like
 // `claim_token` — out of the RSC payload entirely, rather than merely unused
 // by the components.
-function toPublicCard(row: CardRow): PublicCard {
+function toPublicCard(row: CardRow, photos: CardPhoto[]): PublicCard {
   return {
     id: row.id,
     templateId: row.template_id,
     content: readCardContent(row.data),
     style: readCardStyle(row.data),
+    photos,
     createdAt: row.created_at,
     reactionCounts: readReactionCounts(row.reaction_counts),
     viewCount: row.view_count ?? 0,
@@ -101,7 +104,9 @@ export async function getPublicCard(id: string): Promise<PublicCard | null> {
   }
   if (!data) return null;
 
-  return toPublicCard(data as CardRow);
+  const row = data as CardRow;
+  const photos = getTemplateById(row.template_id)?.photoSlots ? await getCardPhotos(id) : [];
+  return toPublicCard(row, photos);
 }
 
 /**
@@ -132,6 +137,14 @@ export function normaliseCardData(input: unknown): StoredCardData {
   return writeCardData(content, readCardStyle(raw));
 }
 
+/** The photo ids posted with a card, or undefined if the request didn't mention any. */
+function photosFor(templateId: string, photos: unknown): (string | null)[] | undefined {
+  if (photos === undefined) return undefined;
+  const ids = readPhotoIds(photos, getTemplateById(templateId)?.photoSlots ?? 0);
+  if (!ids) throw new ApiError(400, "Those photos can't be added to this card.");
+  return ids;
+}
+
 export interface CreatedCard {
   id: string;
   /** Only returned for anonymous cards — it is what lets the author claim it later. */
@@ -141,11 +154,13 @@ export interface CreatedCard {
 export async function createCardRow(params: {
   templateId: string;
   data: StoredCardData;
+  photos?: unknown;
   userId: string | null;
 }): Promise<CreatedCard> {
   if (!getTemplateById(params.templateId)) {
     throw new ApiError(400, "Unknown template.");
   }
+  const photos = photosFor(params.templateId, params.photos);
 
   const id = generateCardId();
   // Anonymous cards carry a claim token so the author can attach them to an
@@ -167,19 +182,31 @@ export async function createCardRow(params: {
     throw new ApiError(500, "Could not save your card. Please try again.");
   }
 
+  if (photos) {
+    try {
+      await setCardPhotos(id, photos);
+    } catch (err) {
+      // Nobody has the link yet, so a retry should start clean.
+      await supabaseAdmin().from("cards").delete().eq("id", id);
+      throw err;
+    }
+  }
+
   return claimToken ? { id, claimToken } : { id };
 }
 
 export async function updateCardRow(params: {
   id: string;
   data: StoredCardData;
+  photos?: unknown;
   userId: string;
 }): Promise<void> {
-  const { error, count } = await supabaseAdmin()
+  const { data: rows, error } = await supabaseAdmin()
     .from("cards")
-    .update({ data: params.data }, { count: "exact" })
+    .update({ data: params.data })
     .eq("id", params.id)
-    .eq("user_id", params.userId);
+    .eq("user_id", params.userId)
+    .select("template_id");
 
   if (error) {
     console.error("updateCardRow failed:", error.message);
@@ -187,7 +214,28 @@ export async function updateCardRow(params: {
   }
   // Deliberately the same message whether the card is missing or belongs to
   // someone else — distinguishing them tells a prober which ids exist.
-  if (count === 0) {
+  if (rows.length === 0) {
+    throw new ApiError(404, "That card does not exist, or is not yours.");
+  }
+
+  const photos = photosFor(rows[0].template_id, params.photos);
+  if (photos) await setCardPhotos(params.id, photos);
+}
+
+/** Its photos come loose with it, for `sweepPhotos` to delete. */
+export async function deleteCardRow(id: string, userId: string): Promise<void> {
+  const { data, error } = await supabaseAdmin()
+    .from("cards")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", userId)
+    .select("id");
+
+  if (error) {
+    console.error("deleteCardRow failed:", error.message);
+    throw new ApiError(500, "Could not delete your card.");
+  }
+  if (data.length === 0) {
     throw new ApiError(404, "That card does not exist, or is not yours.");
   }
 }

@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
+import { christmasOg } from "@/components/og/scenes/christmas";
 import { newYearOg } from "@/components/og/scenes/newYear";
+import { rooftopOg } from "@/components/og/scenes/rooftop";
 import { getPublicCard } from "@/lib/cards-server";
 import { resolveColor, resolveTheme } from "@/lib/theme";
 
@@ -69,6 +71,16 @@ export async function GET(
   const scene = card.style.scene;
   if (card.templateId === "new-year" && (scene === "midnight" || scene === "first-light")) {
     const story = await newYearOg(scene, `${origin}/share/${card.id}`)(card, { width: WIDTH, height: HEIGHT }).catch(() => null);
+    if (story) return story;
+  }
+
+  if (card.templateId === "whole-city" && scene === "whole-city") {
+    const story = await christmasOg(`${origin}/share/${card.id}`)(card, { width: WIDTH, height: HEIGHT }).catch(() => null);
+    if (story) return story;
+  }
+
+  if (card.templateId === "from-where-i-stood" && scene === "from-where-i-stood") {
+    const story = await rooftopOg(`${origin}/share/${card.id}`)(card, { width: WIDTH, height: HEIGHT }).catch(() => null);
     if (story) return story;
   }
 

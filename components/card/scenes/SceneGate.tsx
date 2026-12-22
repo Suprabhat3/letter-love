@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CS
 import { createPortal } from "react-dom";
 import { useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
-import { sceneFamily, type SceneId } from "@/lib/scenes";
+import type { SceneId } from "@/lib/scenes";
 import { track } from "@/lib/analytics";
 import SceneLetter from "./SceneLetter";
 import LetterCeremony from "./LetterCeremony";
 import type { SceneIO } from "./engine";
-import { FAMILIES } from "./families";
+import { lookOf } from "./families";
 import { Sound } from "./sound";
 import { Volume2, VolumeX } from "lucide-react";
 
@@ -42,6 +42,8 @@ export interface SceneGateProps {
   from: string;
   message: string;
   bridge?: SceneIO["bridge"];
+  city?: SceneIO["city"];
+  moments?: SceneIO["moments"];
   year?: string;
   wish?: string;
   /** Birthday cards: "Turning …". */
@@ -67,11 +69,12 @@ export interface SceneGateProps {
  * The letter is always in the DOM (crawlers, screen readers), just invisible
  * until its stage.
  */
-export default function SceneGate({ scene, cardId, to, from, message, wish, bridge, year, age, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
-  const look = FAMILIES[sceneFamily(scene)];
+export default function SceneGate({ scene, cardId, to, from, message, wish, bridge, city, moments, year, age, extra, petName, bodyFont, onOpen, onRead }: SceneGateProps) {
+  const look = lookOf(scene);
   // A family with recorded music keeps one Sound across the scene, the letter
   // and any replay, so the scene's song can crossfade into the card's.
   const musical = look.drone === "music";
+  const letterTrack = look.letterTrack;
   const [sound] = useState(() => (musical ? new Sound() : null));
   const [muted, setMuted] = useState(() => {
     try {
@@ -117,8 +120,8 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, brid
     if (!sound.audioContext) return;
     // A scene skipped mid-breath would otherwise leave the card's song ducked.
     sound.duckMusic(1, 0.6);
-    sound.playMusic("card-bed", { fadeIn: 2.5, crossfade: 2, volume: 0.55 });
-  }, [sound, stage, muted]);
+    if (letterTrack) sound.playMusic(letterTrack, { fadeIn: 2.5, crossfade: 2, volume: 0.55 });
+  }, [sound, stage, muted, letterTrack]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -248,6 +251,8 @@ export default function SceneGate({ scene, cardId, to, from, message, wish, brid
             from={from}
             wish={wish}
             bridge={bridge}
+            city={city}
+            moments={moments}
             year={year}
             age={age}
             seed={cardId}

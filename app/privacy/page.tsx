@@ -37,6 +37,14 @@ export default function PrivacyPage() {
                   you create using our AI.
                 </li>
                 <li>
+                  <strong>Photos:</strong> Some letters let you add photos.
+                  We make a smaller copy without the location and other hidden
+                  details your camera saved, and store that copy with ImageKit,
+                  our image host. We never store the original. Anyone who has
+                  the letter&apos;s link can see its photos. When you delete
+                  the letter or take a photo out of it, we delete the photo.
+                </li>
+                <li>
                   <strong>Usage Data:</strong> Anonymous analytics to help us
                   improve the website (e.g., which templates are most popular).
                 </li>

@@ -4,6 +4,8 @@
 import type { SceneId, StationeryId } from "@/lib/scenes";
 import type { SceneFactory } from "./engine";
 import { createBridge } from "./bridge";
+import { createWholeCity } from "./wholeCity";
+import { createRooftop } from "./rooftop";
 import { createMidnight, createFirstLight } from "./newYear";
 import { createDiyaChain } from "./diyaChain";
 import { createPhuljhari } from "./phuljhari";
@@ -24,6 +26,8 @@ import { createDandelion } from "./dandelion";
 
 export const FACTORIES: Record<Exclude<SceneId, StationeryId>, SceneFactory> = {
   "between-us": createBridge,
+  "whole-city": createWholeCity,
+  "from-where-i-stood": createRooftop,
   midnight: createMidnight,
   "first-light": createFirstLight,
   "diya-chain": createDiyaChain,

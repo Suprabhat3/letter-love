@@ -1,6 +1,9 @@
-import type { SceneFamily } from "@/lib/scenes";
+import { sceneFamily, type SceneFamily, type SceneId } from "@/lib/scenes";
+import type { TrackName } from "./music";
 import type { LetterSkin } from "./letterSkin";
+import { christmasSkin } from "./skinChristmas";
 import { newYearSkin } from "./skinNewYear";
+import { rooftopSkin } from "./skinRooftop";
 import { diwaliSkin } from "./skinDiwali";
 import { loveSkin } from "./skinLove";
 import { notebookSkin } from "./skinNotebook";
@@ -17,6 +20,8 @@ export interface FamilyLook {
   skin: LetterSkin;
   /** "music" families play their own recorded tracks instead of a synth drone. */
   drone: "tanpura" | "pad" | "music";
+  /** The quiet song under the letter, for "music" looks. */
+  letterTrack?: TrackName;
   /** CSS background for the card page once the scene has ended. */
   backdrop: string;
   /** The scene's stamp in the editor, when the page behind the letter is not night. */
@@ -169,4 +174,54 @@ const newYear: FamilyLook = {
   ctaGhost: "border-white/25 bg-[#071631]/75 text-amber-50",
 };
 
-export const FAMILIES: Record<SceneFamily, FamilyLook> = { "new-year": newYear, diwali, love, confession, birthday };
+/** The morning side of the drive: the lit tree of streets, dimmed behind the letter. */
+const christmas: FamilyLook = {
+  ...diwali,
+  skin: christmasSkin,
+  drone: "music",
+  letterTrack: "city-bed",
+  backdrop: "linear-gradient(#0a0c2ab8, #0a0c2ae0), url(/og/whole-city.jpg) center / cover, #0a0c2a",
+  poster: "url(/og/whole-city.jpg) center / cover",
+  title: (from) => (from ? `A Christmas letter from ${from}` : "A Christmas letter for you"),
+  messageFallback: "Merry Christmas. The lights look better with you around.",
+  caption: (from) => (from ? `Opening ${from}'s Christmas letter…` : "Opening your Christmas letter…"),
+  replay: "Drive through the city again",
+  replayClass: "border-indigo-100/25 bg-[#141842]/70 text-indigo-50/90 hover:bg-[#1d2358]/80",
+  captionClass: "text-indigo-50/90",
+  loopTitle: "Light one back",
+  loopPanel: "border-amber-200/25 bg-[#0e1136]/88 shadow-xl",
+  footerClass: "text-indigo-100/60",
+  sceneTitleClass: "text-indigo-50/85 [text-shadow:0_1px_8px_rgba(8,8,36,0.9)]",
+  ctaGhost: "border-white/20 bg-[#0e1136]/70 text-indigo-50/90 pointer-fine:hover:bg-[#0e1136]/90",
+  ctaLit: "bg-linear-to-r from-[#ffe7ac] via-[#ffcf6b] to-[#ffb04a] text-[#3a1a08]",
+  ctaGlow: "255 190 90",
+};
+
+/** Mirror-ball midnight, for the rooftop scene only. */
+const rooftop: FamilyLook = {
+  ...newYear,
+  drone: "music",
+  letterTrack: "roof-frozen-bed",
+  skin: rooftopSkin,
+  backdrop: "linear-gradient(#1c124ab0, #1c124ae0), url(/og/rooftop.jpg) center / cover, #1c124a",
+  poster: "url(/og/rooftop.jpg) center / cover",
+  messageFallback: "Happy New Year. The view was better with you in it.",
+  caption: (from) => (from ? `Midnight's over. Here's ${from}'s letter…` : "Midnight's over. Here's your letter…"),
+  replay: "Go back to midnight",
+  replayClass: "border-violet-100/25 bg-[#1c124a]/70 text-violet-50/90 hover:bg-[#2b2063]/80",
+  captionClass: "text-violet-50/90",
+  loopTitle: "Tell them what you saw",
+  loopPanel: "border-amber-200/25 bg-[#1c124a]/90 shadow-xl",
+  footerClass: "text-violet-100/60",
+  sceneTitleClass: "text-amber-50/90 [text-shadow:0_1px_8px_rgba(20,10,60,0.9)]",
+  ctaGhost: "border-white/20 bg-[#1c124a]/70 text-violet-50/90 pointer-fine:hover:bg-[#1c124a]/90",
+  ctaLit: "bg-linear-to-r from-[#fff0c9] via-[#ffcf80] to-[#ffa968] text-[#32124a]",
+  ctaGlow: "255 190 120",
+};
+
+export const FAMILIES: Record<SceneFamily, FamilyLook> = { christmas, "new-year": newYear, diwali, love, confession, birthday };
+
+/** Scenes that bring their own stationery instead of their family's. */
+const SCENE_LOOKS: Partial<Record<SceneId, FamilyLook>> = { "from-where-i-stood": rooftop };
+
+export const lookOf = (scene: SceneId): FamilyLook => SCENE_LOOKS[scene] ?? FAMILIES[sceneFamily(scene)];

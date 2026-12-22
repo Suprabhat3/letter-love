@@ -8,6 +8,7 @@
 
 import { useEffect, useRef } from "react";
 import { mulberry32, hashString } from "@/lib/rand";
+import type { RoofMoment } from "@/lib/rooftop";
 import type { Sound } from "./sound";
 
 export { mulberry32, hashString };
@@ -26,6 +27,10 @@ export interface SceneIO {
   to: string;
   from: string;
   bridge?: { path?: string; coat?: string; planted?: boolean; persist?: boolean };
+  /** The Christmas drive: its four signs and the star the sender drew. */
+  city?: { signs: string[]; star?: string };
+  /** The New Year rooftop: the three moments hidden in the mirror tiles. */
+  moments?: RoofMoment[];
   year?: string;
   wish?: string;
   /** "Turning …" from a birthday card, as typed (may be empty or not a number). */
