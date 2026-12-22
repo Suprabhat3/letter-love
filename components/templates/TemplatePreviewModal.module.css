@@ -1,0 +1,19 @@
+.dialog {
+  animation: in 300ms var(--ease-out-soft);
+}
+.dialog::backdrop {
+  background: rgb(42 35 38 / 0.5);
+}
+.dialog[data-closing] {
+  animation: out 180ms ease-out forwards;
+}
+@keyframes in {
+  from { opacity: 0; translate: 0 16px; }
+}
+@keyframes out {
+  to { opacity: 0; }
+}
+/* 1ms rather than none: closing waits for animationend. */
+@media (prefers-reduced-motion: reduce) {
+  .dialog, .dialog[data-closing] { animation-duration: 1ms; }
+}

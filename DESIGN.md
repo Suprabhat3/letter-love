@@ -11,6 +11,20 @@ with their personalized 1200 × 630 share images shown uncropped. Keep a
 compact list for scanning messages and remember the reader’s choice.
 Both layouts keep preview and sharing visible at every width.
 
+## Templates and editor
+
+- **Covers are honest** (`lib/gallery.ts`, `TemplateCover`). A template shows
+  a scene only if the letter really opens with it. Every other template is an
+  open envelope in its own colours, with `previewText` as the letter's first
+  line. Never borrow another template's art.
+- A new opening needs one entry in `SCENE_ART`. Scenes drawn in code use a
+  frame of the finished scene, 1200 × 800, in `public/openings/covers/`.
+- **Gallery** (`/templates`): the next occasion leads, then one sticky filter
+  row, then letters with an opening as large posters, then letters in an
+  envelope as a compact grid. Filters live in the URL.
+- **Editor** (`/templates/[id]`): three sections, "Your words", "How it opens"
+  and "Lettering". The live preview and the share button stay in view.
+
 > Status: **v0.6**: hero and chapters 2–3 approved; chapters 4 and 5 (with the footer) built, awaiting review. Anything marked
 > **[OPEN]** is not decided yet. Decisions are recorded in the
 > [Decision log](#decision-log) at the bottom, newest first.
@@ -379,6 +393,8 @@ the thread: it gets written, given an opening, timed, and sent.
 
 | # | Date | Decision | Why |
 |---|---|---|---|
+| D27 | 2026-12-22 | The About page is a founder's letter lying in the hero's meadow, followed by real product examples, and ends at the sunset signpost. Only its first line and signature are in Lucy; the rest is Inter. | The old icon cards and gradient blobs didn't belong to the painted world, and a long passage in Lucy was hard to read. |
+| D26 | 2026-12-22 | The gallery, editor and dashboard share one warm palette. Template covers show the real opening or an envelope, and borrowed art is gone. | Most templates reused another template's painting, so the cards repeated and promised scenes the letter didn't have. |
 | D25 | 2026-11-28 | Chapter 5 on phones becomes a close-up of the mailbox; the landing page's footer becomes a letter's sign-off, without the couple illustration. | User choice. On phones the whole painting was a thin strip with a mailbox too small to see the envelope go in, and the column footer and line-art couple didn't belong to the storybook. |
 | D24 | 2026-11-27 | Chapter 5 is built. The visitor addresses and posts an envelope into the painted mailbox, and lanterns rise; support is one line opening a QR dialog; the footer goes dark to match. `MilestoneTracker` and `SupportMe` are removed. | It ends the day the page began: the letter goes back into the mailbox it came out of in the hero. |
 | D23 | 2026-11-27 | Chapter 4 is built: the next occasions hang as envelopes on a clothesline between the painted posts, with live countdowns. | A reason to come back and write, tied to real dates. |

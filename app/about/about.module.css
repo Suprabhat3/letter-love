@@ -1,0 +1,198 @@
+/* The hero's meadow, with the words in the open sky beside the tree. */
+.meadow {
+  --ll-bh: 62vw;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: 7.5rem 1.5rem calc(var(--ll-bh) * 1.06);
+  background: linear-gradient(var(--ll-sky-top), var(--ll-sky-bottom) 70%, var(--ll-blush-50));
+}
+.band {
+  z-index: -1;
+  mask-image: linear-gradient(transparent, #000 9%, #000 78%, transparent 97%);
+}
+.intro { max-width: 40rem; }
+
+@media (min-width: 768px) {
+  .meadow {
+    --ll-bh: 42.9vw;
+    min-height: calc(var(--ll-bh) + 1.5rem);
+    padding: 9rem 5vw calc(var(--ll-bh) * 0.36) 47vw;
+  }
+}
+
+/* The founder's letter lies on the grass, over the bottom of the painting. */
+.letter {
+  position: relative;
+  max-width: 1000px;
+  margin: -14vw auto 0;
+  padding: 2rem 1.5rem;
+  border-radius: 6px;
+  background: linear-gradient(170deg, #fffdf8, #fdf6ef);
+  box-shadow: var(--ll-shadow-md);
+  color: var(--ll-ink-700);
+  font-size: 17px;
+  line-height: 1.7;
+}
+.letter > p {
+  max-width: 65ch;
+  margin-bottom: 1.25rem;
+  text-wrap: pretty;
+}
+.letter > .opening {
+  color: var(--ll-ink-900);
+  font: 28px / 1.4 "lucy", cursive;
+}
+.hello {
+  margin-bottom: 1rem;
+  font: 36px / 1.05 "Valty", cursive;
+  color: var(--ll-rose-600);
+}
+.letter > .signature {
+  margin-block: 1.75rem 1.25rem;
+  color: var(--ll-ink-900);
+  font: 44px / 1.2 "lucy", cursive;
+  rotate: -2deg;
+  transform-origin: left;
+}
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  font: 15px / 44px var(--font-inter), sans-serif;
+}
+.photo {
+  width: 220px;
+  margin: -4.5rem auto 1.75rem;
+  padding: 10px 10px 34px;
+  background: #fff;
+  box-shadow: var(--ll-shadow-md);
+  rotate: 2.5deg;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 768px) {
+  .letter {
+    margin-top: -9vw;
+    padding: 4rem 4.5rem 3rem;
+    font-size: 18px;
+  }
+  .letter > .opening { font-size: 34px; }
+  .hello { font-size: 52px; }
+  .photo {
+    float: right;
+    width: 300px;
+    margin: -7rem -6rem 1.5rem 2.5rem;
+    padding: 14px 14px 48px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .letter { padding-inline: 3rem; }
+  .photo { margin: -4.25rem -1.5rem 1.5rem 2rem; }
+}
+
+/* A memory, and the letter it turned into. */
+.pair {
+  display: grid;
+  max-width: 620px;
+}
+.pair figcaption {
+  margin-bottom: 0.35rem;
+  color: var(--ll-graphite);
+  font: 600 14px / 1.4 var(--font-inter), sans-serif;
+}
+.note {
+  z-index: 1;
+  width: min(80%, 340px);
+  padding: 1.1rem 1.35rem 1.25rem;
+  border-radius: 6px;
+  background: var(--ll-rose-100);
+  box-shadow: var(--ll-shadow-sm);
+  color: var(--ll-ink-900);
+  font: 26px / 33px "lucy", cursive;
+  rotate: -2deg;
+}
+.result {
+  margin: -1rem 0 0 8%;
+  padding: 2.5rem 1.75rem 2rem;
+  border-radius: 6px;
+  background: linear-gradient(170deg, #fffdf8, #fdf6ef);
+  box-shadow: var(--ll-shadow-md);
+  color: var(--ll-ink-900);
+  font: 27px / 37px "lucy", cursive;
+}
+
+/* Three openings, as prints laid side by side. */
+.prints {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+  padding-block: 1rem;
+}
+.prints li:nth-child(1) { rotate: -3deg; }
+.prints li:nth-child(2) { translate: 0 -1rem; }
+.prints li:nth-child(3) { rotate: 2.5deg; }
+.print {
+  display: block;
+  padding: clamp(6px, 1vw, 10px);
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: var(--ll-shadow-md);
+  color: var(--ll-ink-900);
+  font: 500 clamp(13px, 1.2vw, 15px) / 2.6 var(--font-inter), sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  transition: translate 250ms var(--ease-out-strong);
+}
+.print:focus-visible {
+  outline: 2px solid var(--ll-rose-600);
+  outline-offset: 3px;
+}
+.picture {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #2b2748;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .print:hover { translate: 0 -6px; }
+}
+
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.reactions li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1.25rem 0.7rem 1rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: var(--ll-shadow-sm);
+  color: var(--ll-ink-900);
+  font-size: 16px;
+}
+.reactions span { font-size: 24px; line-height: 1; }
+
+/* The day ends at the signpost. */
+.sunset {
+  --ll-bh: 56vw;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: 6rem 0 calc(var(--ll-bh) * 0.85);
+  background: linear-gradient(var(--ll-blush-50), #fde0d0 35%, #fbcfbb 75%, #fcd9c2);
+}
+@media (min-width: 768px) {
+  .sunset {
+    --ll-bh: 42.9vw;
+    padding: 7rem 0 calc(var(--ll-bh) * 0.5);
+  }
+}

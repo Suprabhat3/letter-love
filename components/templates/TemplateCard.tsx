@@ -1,236 +1,122 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import Link from "next/link";
+import { useState } from "react";
 import Image from "next/image";
-import { Template, CATEGORIES } from "@/lib/types";
-import { Clock, Star, ArrowRight, Tag, Eye } from "lucide-react";
-import { useState, type CSSProperties, type PointerEvent } from "react";
-import Typewriter from "./Typewriter";
+import Link from "next/link";
+import { Eye } from "lucide-react";
+import TemplateCover from "@/components/templates/TemplateCover";
+import { sceneArt } from "@/lib/gallery";
+import { defaultSceneFor, scenesForTemplate, type SceneId } from "@/lib/scenes";
+import type { Template } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-/** easeOutExpo (easings.net), as the tuple Motion takes. */
-const EASE_OUT_SOFT = [0.16, 1, 0.3, 1] as const;
+interface CardProps {
+  template: Template;
+  onPreview: (template: Template) => void;
+  className?: string;
+}
 
 /**
- * Entrance delay, staggered by column rather than by index.
- *
- * Straight `index * n` makes the last card in a twenty-card grid wait for
- * everything before it. Capping that delay is worse still — every card past the
- * cap fires on the same frame, so the grid arrives as one block, which is the
- * thing a stagger exists to avoid. Keying off the column means each row
- * cascades left to right, the delay never accumulates, and the whole grid
- * reads as a diagonal sweep.
+ * Both cards share one structure: the title is the link, and its ::after
+ * covers the whole card. Buttons sit above it as siblings, never inside it.
  */
-const COLUMNS = 3;
-const STAGGER_MS = 90;
+const stretched =
+  "rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none! focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-[#a41f51]";
 
-interface TemplateCardProps {
-  template: Template;
-  index: number;
-  onQuickView?: (template: Template) => void;
-}
-
-// Reuse the painted scenes from the opening sequences and the homepage.
-const illustrations: Record<string, string> = {
-  "valentine-ask": "/og/butterflies/backdrop.jpg",
-  "love-letter": "/og/ribbon/backdrop.jpg",
-  anniversary: "/og/cafe/backdrop.jpg",
-  "birthday-wish": "/og/wish/backdrop.jpg",
-  "sorry-card": "/og/drafts/backdrop.jpg",
-  "miss-you": "/og/train/backdrop.jpg",
-  "whole-city": "/og/whole-city.jpg",
-  "from-where-i-stood": "/og/rooftop.jpg",
-  "new-year": "/og/midnight.jpg",
-  "wish-garden": "/openings/garden.jpg",
-  "best-friend": "/og/balloons/backdrop.jpg",
-  "friendship-day": "/og/paper-boat/backdrop.jpg",
-  "proud-of-you": "/og/first-light.jpg",
-  "thank-you": "/og/dandelion/backdrop.jpg",
-  "teachers-day": "/ch2-desk.webp",
-  "mothers-day": "/og/cafe/backdrop.jpg",
-  "fathers-day": "/og/paper-boat/backdrop.jpg",
-  congratulations: "/og/balloons/backdrop.jpg",
-  "reasons-i-love-you": "/og/ribbon/backdrop.jpg",
-  "open-when": "/ch5-night.webp",
-  proposal: "/ch3-sunset.webp",
-  "long-distance": "/og/train/backdrop.jpg",
-  "crush-confession": "/og/cafe/backdrop.jpg",
-  "just-because": "/og/butterflies/backdrop.jpg",
-  diwali: "/ch5-night.webp",
-  holi: "/ch4-dusk.webp",
-  "karwa-chauth": "/og/midnight.jpg",
-  eid: "/ch3-sunset.webp",
-};
-
-export function illustrationFor(id: string) {
-  return illustrations[id] ?? "/ch2-desk.webp";
-}
-
-export default function TemplateCard({
-  template,
-  index,
-  onQuickView,
-}: TemplateCardProps) {
-  const category = CATEGORIES.find((c) => c.id === template.category);
-  const reduceMotion = useReducedMotion();
-
-  /**
-   * Hover, in React, only so the typewriter knows when to run.
-   *
-   * The visual crossfade stays in CSS (`pointer-fine:group-hover:`) so it keeps
-   * running off the main thread — this state exists purely to start and stop
-   * the typing, and costs two renders per hover rather than one per character.
-   */
-  const [hovered, setHovered] = useState(false);
-
-  // `pointerType` rather than a hover media query: a tap on a phone fires
-  // pointerenter too, and the quote should never start typing there — there is
-  // no hover to reveal it under.
-  const onPointerEnter = (event: PointerEvent) => {
-    if (event.pointerType === "mouse") setHovered(true);
-  };
-
+/** A letter that plays an opening first: the painting leads. */
+export function OpeningCard({ template, onPreview, className, wide }: CardProps & {
+  /** Half a row rather than a third, so the picture is flatter. */
+  wide?: boolean;
+}) {
+  const [picked, setPicked] = useState<SceneId>();
+  const scenes = scenesForTemplate(template.id);
+  const count = scenes.length;
+  const shown = picked ?? defaultSceneFor(template.id);
+  const pickedName = scenes.find(({ id }) => id === picked)?.name;
 
   return (
-    <motion.article
-      // `layout` is what makes filtering legible: the cards that survive a
-      // filter change glide to their new slots instead of teleporting.
-      layout={reduceMotion ? false : "position"}
-      transition={{ duration: 0.55, ease: EASE_OUT_SOFT }}
-      exit={{ opacity: 0, transform: "scale(0.96)" }}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={() => setHovered(false)}
-      onFocus={() => setHovered(true)}
-      onBlur={() => setHovered(false)}
-      // The entrance is CSS, not a motion variant: every card in the grid
-      // mounts at once while the page is still fetching fonts and painting the
-      // hero, and the CSS animation is the one that survives that.
-      className="ll-rise-in group relative h-full"
-      style={
-        {
-          "--ll-delay": `${(index % COLUMNS) * STAGGER_MS}ms`,
-        } as CSSProperties
-      }
-    >
-      <div className="relative flex h-full flex-col overflow-hidden rounded-2xl bg-white px-5 pb-5 transition-shadow duration-300 hover:shadow-(--ll-shadow-md)">
-        <div className="relative -mx-5 aspect-[2.3]">
-          <Image src={illustrationFor(template.id)} alt="" fill
-            sizes="(min-width:1024px) 360px, (min-width:768px) 46vw, 94vw"
-            className="object-cover" />
-        </div>
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-[#91405e]">{category?.name}</span>
-
-          {template.popularity && template.popularity >= 4 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[11px] font-medium text-amber-900">
-              <Star size={11} fill="currentColor" />
-              Popular
-            </span>
-          )}
-        </div>
-
-        {/*
-          The two faces of the card, turning over.
-
-          The blur is the important part. Without it you see two distinct
-          objects overlapping mid-swap — which is exactly what made the old
-          crossfade read as a cheap pop. Blurring both sides while they cross
-          blends them into one perceived transformation instead. The outgoing
-          face also leaves faster than the incoming one arrives, so they are
-          never both at full strength at the same moment.
-        */}
-        <div className="relative my-4 flex min-h-28 flex-1 items-center justify-center">
-          <div className="flex flex-col items-center text-center transition-[opacity,transform,filter] duration-400 ease-out-soft pointer-fine:group-hover:-translate-y-2 pointer-fine:group-hover:blur-[3px] pointer-fine:group-hover:opacity-0">
-            <h3 className="font-valty text-3xl text-(--ll-ink-900)">
-              {template.name}
-            </h3>
-            <p className="mt-2.5 line-clamp-2 max-w-60 text-sm leading-relaxed text-muted-foreground">
-              {template.description}
-            </p>
-          </div>
-
-          {/* Absolutely positioned so the turn costs no layout, and
-              `aria-hidden` because a screen reader already has the name and
-              description from the face above — the quote is atmosphere. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 flex translate-y-3 scale-98 flex-col items-center justify-center px-2 text-center opacity-0 blur-[3px] transition-[opacity,transform,filter] delay-100 duration-500 ease-out-soft pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:scale-100 pointer-fine:group-hover:opacity-100 pointer-fine:group-hover:blur-none"
-          >
-            <span
-              className="font-serif text-5xl leading-none"
-              style={{ color: "var(--ll-rose-300)" }}
-            >
-              &ldquo;
-            </span>
-            <Typewriter
-              text={template.previewText}
-              // Waits for the face above to be most of the way gone, so the
-              // quote is never typing over the title it is replacing.
-              active={hovered}
-              startDelayMs={260}
-              speedMs={20}
-              resetDelayMs={520}
-              className="font-handwriting text-xl leading-relaxed text-foreground/75 italic"
-            />
-          </div>
-        </div>
-
-        {/* Footer: meta on the left, actions on the right. They share a row
-            now — the actions used to float over the meta line and cover it. */}
-        <div className="relative flex items-end justify-between gap-3 border-t border-black/5 pt-5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--ll-ink-700)">
-            {template.estimatedTime && (
-              <span className="inline-flex items-center gap-1.5">
-                <Clock size={13} />
-                {template.estimatedTime}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <Tag size={11} />
-              {template.tags?.[0] || "Personal"}
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {onQuickView && (
+    <li className={cn("group relative", className)}>
+      <div className="relative">
+        <TemplateCover
+          template={template}
+          scene={picked}
+          sizes={wide ? "(min-width:1024px) 560px, (min-width:640px) 50vw, 94vw" : "(min-width:1024px) 370px, (min-width:640px) 50vw, 94vw"}
+          className={cn("aspect-[3/2] rounded-2xl transition-shadow duration-300 group-hover:shadow-(--ll-shadow-md)", wide && "lg:aspect-[16/9]")}
+        />
+        {scenes.length > 1 && (
+          <div role="group" aria-label={`Openings for ${template.name}`} className="absolute bottom-3 left-3 z-10 flex gap-2">
+            {scenes.map(({ id, name }) => (
               <button
+                key={id}
                 type="button"
-                onClick={() => onQuickView(template)}
-                aria-label={`Preview the ${template.name} template`}
-                // Visible by default, and only *hidden* on fine pointers. The
-                // old card faded this in on hover, which on a phone meant an
-                // invisible-but-tappable button sitting on top of the card.
-                className="relative z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-foreground/70 shadow-md ring-1 ring-black/5 transition-[opacity,transform,color] duration-400 ease-out-soft hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-pink-400 active:scale-[0.94] active:duration-150 pointer-fine:translate-x-2 pointer-fine:opacity-0 pointer-fine:group-hover:translate-x-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:translate-x-0 pointer-fine:group-focus-within:opacity-100"
+                title={name}
+                aria-label={name}
+                aria-pressed={shown === id}
+                onClick={() => setPicked(id)}
+                className="relative size-11 cursor-pointer overflow-hidden rounded-lg border-2 border-white/70 opacity-85 transition-[opacity,border-color] duration-200 hover:opacity-100 aria-pressed:border-white aria-pressed:opacity-100 aria-pressed:outline-2 aria-pressed:outline-[#be245a]"
               >
-                <Eye size={18} />
+                <Image src={sceneArt(id).src} alt="" fill sizes="44px" className="object-cover" style={{ objectPosition: sceneArt(id).position }} />
               </button>
-            )}
-
-            <span
-              aria-hidden
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#be245a] text-white shadow-md transition-transform duration-400 ease-out-soft group-active:scale-[0.94] group-active:duration-150 pointer-fine:group-hover:scale-110"
-            >
-              <ArrowRight size={19} />
-            </span>
+            ))}
           </div>
-        </div>
-
-        {/*
-          The stretched link.
-
-          The card used to be a `<Link>` wrapping the whole thing with a
-          `<button>` nested inside it — invalid HTML, and browsers disagree on
-          which of the two a click activates. An overlay anchor keeps the whole
-          card clickable while leaving the quick-view button a plain sibling at
-          a higher z-index.
-        */}
-        <Link
-          href={`/templates/${template.id}`}
-          className="absolute inset-0 z-10 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2"
-        >
-          <span className="sr-only">Customize the {template.name} template</span>
-        </Link>
+        )}
       </div>
-    </motion.article>
+
+      <div className="mt-4 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="font-valty text-2xl leading-tight text-(--ll-ink-900) sm:text-[1.75rem]">
+            <Link href={`/templates/${template.id}${picked ? `?scene=${picked}` : ""}`} className={stretched}>
+              {template.name}
+            </Link>
+          </h3>
+          <p className="mt-1 text-[15px] leading-relaxed text-pretty text-(--ll-ink-700)">{template.description}</p>
+          <p className="mt-1 text-[13px] text-[#6b6065]">
+            {pickedName ? `Opens with ${pickedName}` : count > 1 ? `Choose from ${count} openings` : null}
+            {count > 1 && template.estimatedTime && ", "}
+            {template.estimatedTime && `${template.estimatedTime} to write`}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onPreview(template)}
+          aria-label={`Preview ${template.name}`}
+          className="relative z-10 -mt-1.5 inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-[#a41f51] transition-colors duration-200 hover:bg-(--ll-rose-100)"
+        >
+          <Eye size={16} aria-hidden /> Preview
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/** A letter that arrives in an envelope: small, so many fit on a screen. */
+export function EnvelopeCard({ template, onPreview, className }: CardProps) {
+  return (
+    <li className={cn("group relative min-w-0", className)}>
+      <TemplateCover
+        template={template}
+        sizes="1px"
+        className="aspect-[4/3] rounded-2xl transition-shadow duration-300 group-hover:shadow-(--ll-shadow-md)"
+      />
+      <div className="mt-2 flex items-start justify-between">
+        <div className="min-w-0 pt-1">
+          <h3 className="font-sans! text-[15px] leading-snug font-semibold text-(--ll-ink-900) sm:text-base">
+            <Link href={`/templates/${template.id}`} className={stretched}>{template.name}</Link>
+          </h3>
+          <p title={template.description} className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[#6b6065] sm:text-sm">
+            {template.description}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onPreview(template)}
+          aria-label={`Preview ${template.name}`}
+          title="Preview"
+          className="relative z-10 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-[#6b6065] transition-colors duration-200 hover:bg-white hover:text-[#a41f51]"
+        >
+          <Eye size={18} aria-hidden />
+        </button>
+      </div>
+    </li>
   );
 }

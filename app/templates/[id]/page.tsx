@@ -1,16 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef, use } from "react";
+import { Fragment, useState, useEffect, useRef, use } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { motion } from "motion/react";
 import Link from "next/link";
 import { getTemplateById } from "@/lib/templates";
 import { getCard, getOwnPhotos } from "@/lib/supabase";
 import { createCard, updateCard } from "@/lib/cards-client";
 import { useAuth } from "@/lib/auth-context";
 import type { SharedCard } from "@/lib/types";
-import { FONTS, FontId, getFontClasses } from "@/lib/fonts";
+import { FontId, getFontClasses } from "@/lib/fonts";
 import {
   CardStyle,
   readCardContent,
@@ -20,23 +19,17 @@ import {
 import { track } from "@/lib/analytics";
 import { fetchReplyContext } from "@/lib/engagement-client";
 import { enhanceField } from "@/lib/ai/browser";
-import { TONES, ToneId, defaultToneForTemplate } from "@/lib/tones";
+import { ToneId, defaultToneForTemplate } from "@/lib/tones";
 import CardPreview, { demoContent } from "@/components/card/CardPreview";
 import MemoryInterview, { type InterviewResult } from "@/components/MemoryInterview";
 import ShareModal from "@/components/ShareModal";
 import { interviewFor, letterFieldFor } from "@/lib/interview";
-import {
-  Sparkles,
-  ArrowLeft,
-  User,
-  LayoutGrid,
-  Type,
-  Wand2,
-  Play,
-  PenLine,
-  ChevronDown,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, RefreshCw } from "lucide-react";
+import FontPicker from "@/components/editor/FontPicker";
+import LetterField from "@/components/editor/LetterField";
+import OpeningPicker from "@/components/editor/OpeningPicker";
+import ToneChips from "@/components/editor/ToneChips";
+import TemplateCover from "@/components/templates/TemplateCover";
 import BridgeMaker from "@/components/BridgeMaker";
 import { readPath } from "@/lib/bridge";
 import StarMaker from "@/components/StarMaker";
@@ -49,6 +42,9 @@ const ScenePlayer = dynamic(() => import("@/components/card/scenes/ScenePlayer")
   ssr: false,
   loading: () => <div className="fixed inset-0 z-100 bg-black" />,
 });
+
+/** Shown side by side when a template asks for both. */
+const NAMES = ["recipientName", "senderName"];
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -328,15 +324,11 @@ function Editor({ id, card, savedPhotos, scope, owner }: {
 
   if (!template) {
     return (
-      <main className="min-h-svh flex items-center justify-center bg-background">
-        <div className="text-center">
-          <p className="text-6xl mb-4">😕</p>
-          <h1 className="text-2xl font-serif font-bold mb-4">
-            Template Not Found
-          </h1>
-          <Link href="/templates" className="btn-primary px-6 py-3 rounded-full">
-            Browse Templates
-          </Link>
+      <main className="ll-workspace grid min-h-svh place-items-center px-5 text-center">
+        <div>
+          <h1 className="font-valty text-4xl">We couldn’t find that template</h1>
+          <p className="mt-3 mb-6 text-(--ll-ink-700)">It may have been renamed or taken down.</p>
+          <Link href="/templates" className="ll-btn ll-btn-primary">Browse templates</Link>
         </div>
       </main>
     );
@@ -438,19 +430,21 @@ function Editor({ id, card, savedPhotos, scope, owner }: {
 
   if (createdCardLink) {
     return (
-      <main className="ll-workspace grid min-h-svh place-items-center px-5 py-16">
+      <main className="ll-workspace grid min-h-svh place-items-center px-5 py-12">
         <div className="w-full max-w-lg text-center">
-          <h1 className="font-valty text-4xl sm:text-5xl">Your {noun} is ready</h1>
-          <p className="mt-3 mb-6">Share this link with {isGarden ? "your guests" : "the person you wrote to"}.</p>
+          <TemplateCover template={template} scene={scene || undefined} priority sizes="320px"
+            className="mx-auto mb-7 aspect-4/3 w-full max-w-80 rounded-2xl" />
+          <h1 className="font-valty text-4xl text-balance sm:text-5xl">Your {noun} is ready</h1>
+          <p className="mt-3 mb-6 text-(--ll-ink-700)">Share this link with {isGarden ? "your guests" : "the person you wrote to"}.</p>
           <a href={createdCardLink} target="_blank" rel="noopener noreferrer"
-            className="block break-all rounded-xl bg-white p-4 text-[#a41f51] underline">{createdCardLink}</a>
+            className="block break-all rounded-xl bg-white p-4 text-[#a41f51] underline underline-offset-4">{createdCardLink}</a>
           <button type="button" autoFocus className="ll-btn ll-btn-primary mt-5"
             onClick={() => setShareModalOpen(true)}>Share link</button>
-          <div className="mt-8 flex flex-wrap justify-center gap-5 text-sm underline underline-offset-4">
-            <Link href={user ? "/dashboard" : "/auth?redirect=%2Fdashboard"}>
+          <div className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm underline underline-offset-4">
+            <Link className="py-2" href={user ? "/dashboard" : "/auth?redirect=%2Fdashboard"}>
               {user ? "My letters" : "Sign in to keep this " + noun}
             </Link>
-            <Link href="/templates">Browse templates</Link>
+            <Link className="py-2" href="/templates">Browse templates</Link>
           </div>
         </div>
         <ShareModal isOpen={shareModalOpen} onClose={() => setShareModalOpen(false)}
@@ -459,125 +453,67 @@ function Editor({ id, card, savedPhotos, scope, owner }: {
     );
   }
 
+  // The three moments sit with their photos, under the opening.
+  const letterFields = template.fields.filter(({ name }) => !(ROOF_FIELDS as readonly string[]).includes(name));
+  const bothNames = NAMES.every((name) => letterFields.some((field) => field.name === name));
+
   // Shared by manual writing and the AI view’s “Edit details”.
   const fieldsBlock = (
-    <>
-    {/* Tone applies to both AI paths, so it lives out here rather
-        than inside the modal alone. The prompt has always taken a
-        tone; until now the UI never varied it. */}
-    <div className="mb-6">
-      <label className="mb-2 block text-sm font-medium text-foreground/80">
-        Writing tone
-      </label>
-      <div className="flex flex-wrap gap-2">
-        {TONES.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            onClick={() => {
-              setTone(option.id);
-              track("ai_tone_select", { tone: option.id });
-            }}
-            title={option.hint}
-            aria-pressed={tone === option.id}
-            className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
-              tone === option.id
-                ? "border-pink-500 bg-pink-50 font-medium text-pink-700 ring-1 ring-pink-500/20"
-                : "border-white/80 bg-white/60 text-foreground/70 hover:border-pink-300"
-            }`}
-          >
-            {option.emoji} {option.label}
-          </button>
-        ))}
-      </div>
-    </div>
-
-    <div className="space-y-5">
-      {/* The three moments sit with their photos, under the opening. */}
-      {template.fields.filter(({ name }) => !(ROOF_FIELDS as readonly string[]).includes(name)).map((field) => (
-        <div key={field.name} className="relative group">
-          <label htmlFor={"field-" + field.name} className="block text-sm font-medium text-foreground/80 mb-2">
-            {field.label}
-            {field.required && (
-              <span className="text-pink-500 ml-1">*</span>
-            )}
-          </label>
-
-          {field.type === "textarea" ? (
-            <div className="relative">
-              <textarea
-                id={"field-" + field.name}
-                required={field.required}
-                aria-invalid={invalid.includes(field.name)}
-                aria-describedby={invalid.includes(field.name) ? "editor-error" : undefined}
-                placeholder={field.placeholder}
-                value={formData[field.name] || ""}
-                onChange={(e) =>
-                  handleInputChange(field.name, e.target.value)
-                }
-                className="w-full px-4 py-3 rounded-xl bg-white/60 border border-white/80 focus:outline-none focus:ring-2 focus:ring-pink-300 transition-all resize-none pr-12"
-                style={{ minHeight: "120px" }}
-              />
-              {/* AI Enhance Button */}
-              <motion.button
-                type="button"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{
-                  opacity: formData[field.name] ? 1 : 0,
-                  scale: formData[field.name] ? 1 : 0.8,
-                  pointerEvents: formData[field.name]
-                    ? "auto"
-                    : "none",
-                }}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() =>
-                  handleAiEnhance(field.name, formData[field.name])
-                }
-                disabled={isEnhancing !== null || !formData[field.name]?.trim()}
-                className="absolute bottom-3 right-3 p-2 rounded-full bg-white/90 shadow-sm text-pink-500 hover:text-pink-600 hover:shadow-md border border-pink-100 transition-colors z-10 disabled:opacity-60"
-                title="Enhance with AI ✨"
-              >
-                {isEnhancing === field.name ? (
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{
-                      duration: 1,
-                      repeat: Infinity,
-                      ease: "linear",
-                    }}
-                  >
-                    ✨
-                  </motion.div>
-                ) : (
-                  <Sparkles size={16} />
-                )}
-              </motion.button>
+    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+      {letterFields.map((field) => (
+        <Fragment key={field.name}>
+          {/* Right before the letter, which is what the AI writes. The tone
+              steers both the interview and "Polish with AI". */}
+          {field.name === letterField && (
+            <div className="space-y-4 border-y border-[#eadde2] py-5 sm:col-span-2">
+              {mode === "manual" && !isGarden && (
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                  <p className="min-w-0 flex-1 basis-56 text-sm leading-relaxed text-(--ll-ink-700)">
+                    <span className="block text-base font-semibold text-(--ll-ink-900)">Help me write with AI</span>
+                    Answer {questionCount} questions in Hinglish. Keep what you’ve written.{!user && " Sign-in required."}
+                  </p>
+                  <button type="button" onClick={openInterview}
+                    className="min-h-11 shrink-0 rounded-full border border-[#be245a] px-4 text-sm font-medium text-[#a41f51] transition-colors hover:bg-(--ll-rose-100)">
+                    Start the questions
+                  </button>
+                </div>
+              )}
+              <ToneChips value={tone} onChange={(next) => {
+                setTone(next);
+                track("ai_tone_select", { tone: next });
+              }} />
             </div>
-          ) : (
-            <input
-              type="text"
-              id={"field-" + field.name}
-              required={field.required}
-              aria-invalid={invalid.includes(field.name)}
-              aria-describedby={invalid.includes(field.name) ? "editor-error" : undefined}
-              placeholder={field.placeholder}
-              maxLength={field.maxLength}
-              value={formData[field.name] || ""}
-              onChange={(e) =>
-                handleInputChange(field.name, e.target.value)
-              }
-              className="w-full px-5 py-4 rounded-xl bg-white/50 border border-white/60 focus:outline-none focus:ring-4 focus:ring-pink-500/10 focus:border-pink-300 transition-all text-lg placeholder:text-muted-foreground/50 shadow-sm"
-            />
           )}
-        </div>
+          <div className={bothNames && NAMES.includes(field.name) ? "" : "sm:col-span-2"}>
+            <LetterField
+              field={field}
+              value={formData[field.name] || ""}
+              invalid={invalid.includes(field.name)}
+              onChange={(value) => handleInputChange(field.name, value)}
+              onPolish={() => handleAiEnhance(field.name, formData[field.name])}
+              polishing={isEnhancing === field.name}
+              polishDisabled={isEnhancing !== null}
+            />
+          </div>
+        </Fragment>
       ))}
     </div>
-    </>
   );
 
+  const discardDraft = () => {
+    if (!window.confirm("Discard this draft and all your unsaved changes?")) return;
+    setRestored(false);
+    setFormData(original.content);
+    setScene(original.scene ?? "");
+    setFont(original.font);
+    setEnvelope(original.envelope ?? true);
+    setError(null);
+    setInvalid([]);
+    setMode(editId || isGarden || !letterField ? "manual" : "choose");
+  };
+
   return (
-    <main className="ll-workspace min-h-svh relative overflow-clip">
+    <main className="ll-workspace relative min-h-svh overflow-clip">
       {previewingScene && scene && (
         <ScenePlayer
           key={scene}
@@ -615,354 +551,198 @@ function Editor({ id, card, savedPhotos, scope, owner }: {
         />
       )}
 
-      <div className="relative z-10 container mx-auto px-4 py-6 md:px-6">
-        {/* Top Navigation */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-5 flex justify-between items-center"
-        >
-          <Link
-            href="/templates"
-            className="group flex items-center gap-2 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-white/40 backdrop-blur-md border border-white/50 shadow-sm hover:bg-white/60 hover:shadow-md transition-all text-foreground/80 font-medium text-sm md:text-base"
-          >
-            <ArrowLeft
-              size={18}
-              className="group-hover:-translate-x-1 transition-transform"
-            />
-            <span className="hidden md:inline">Back to Templates</span>
-            <span className="inline md:hidden">Back</span>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 pt-3 pb-5 sm:gap-x-4 sm:pt-5 sm:pb-7">
+          <Link href="/templates" aria-label="Back to templates"
+            className="-ml-2 flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 text-sm font-medium text-(--ll-ink-700) transition-colors hover:bg-white hover:text-(--ll-ink-900)">
+            <ArrowLeft size={19} aria-hidden /><span className="hidden sm:inline">Templates</span>
           </Link>
-
-          {/* Auth / My Cards */}
-          {!authLoading &&
-            (user ? (
-              <Link
-                href="/dashboard"
-                className="group flex items-center gap-2 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-white/40 backdrop-blur-md border border-white/50 shadow-sm hover:bg-white/60 hover:shadow-md transition-all text-foreground/80 font-medium text-sm md:text-base"
-              >
-                <LayoutGrid size={18} />
-                <span>My letters</span>
-                <ArrowLeft
-                  size={16}
-                  className="rotate-180 group-hover:translate-x-1 transition-transform opacity-50 hidden md:block"
-                />
-              </Link>
-            ) : (
-              <Link
-                href={`/auth?redirect=${encodeURIComponent(editorPath)}`}
-                className="flex items-center gap-2 rounded-full px-4 py-2 font-medium text-[#a41f51] hover:bg-white"
-              >
-                <User size={18} /> Sign in
-              </Link>
-            ))}
-        </motion.div>
-
-        <header className="mx-auto mb-7 max-w-3xl text-center">
-          {replyingTo && (
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-pink-200 bg-pink-50 px-4 py-1.5 text-sm font-medium text-pink-700">
-              💌 Writing back to {replyingTo}
-            </p>
-          )}
-          <h1 className="font-valty text-4xl leading-tight text-balance sm:text-6xl">
-            {editId && "Edit "}<span className="text-[#be245a]">{template.name}</span>
+          <h1 className="font-valty text-2xl leading-tight text-balance sm:text-4xl">
+            {editId && "Edit "}{template.name}
           </h1>
-          <p className="mx-auto mt-2 max-w-xl text-balance text-[var(--ll-ink-700)]">{template.description}</p>
-          {restored && <div className="mt-4 text-sm">
-            <span role="status">Draft restored from this tab.</span>{" "}
-            <button type="button" className="p-2 font-medium underline" onClick={() => {
-              if (!window.confirm("Discard this draft and all your unsaved changes?")) return;
-              setRestored(false);
-              setFormData(original.content);
-              setScene(original.scene ?? "");
-              setFont(original.font);
-              setEnvelope(original.envelope ?? true);
-              setError(null);
-              setInvalid([]);
-              setMode(editId || isGarden || !letterField ? "manual" : "choose");
-            }}>Discard draft</button>
-          </div>}
+          {!authLoading && (
+            <Link href={user ? "/dashboard" : `/auth?redirect=${encodeURIComponent(editorPath)}`}
+              className="-mr-2 flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#a41f51] transition-colors hover:bg-white">
+              {user ? "My letters" : "Sign in"}
+            </Link>
+          )}
+          <div className="col-span-full mt-1 space-y-1 text-sm text-(--ll-ink-700) sm:col-span-1 sm:col-start-2 sm:row-start-2">
+            <p className="text-pretty">{template.description}</p>
+            {replyingTo && <p className="font-medium text-[#a41f51]">Writing back to {replyingTo}</p>}
+            {restored && (
+              <p>
+                <span role="status">Draft restored from this tab.</span>{" "}
+                <button type="button" className="py-2 font-medium text-[#a41f51] underline underline-offset-4"
+                  onClick={discardDraft}>Discard draft</button>
+              </p>
+            )}
+          </div>
         </header>
 
-        {/* Main content */}
-        <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
-          <div>
-            <form ref={form} noValidate tabIndex={-1} onSubmit={handleSubmit}
+        {/* Phones stack the form, the preview and the action bar. From lg the
+            bar belongs to the form's column. `contents` lets one bar do both. */}
+        <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-8 lg:pb-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+          <div className="contents lg:block">
+            <form ref={form} id="letter-form" noValidate tabIndex={-1} onSubmit={handleSubmit}
               onFocus={e => {
-                if (e.target.matches("input,textarea")) lastField.current = e.target;
+                if (e.target.matches("input:not([type=radio]),textarea")) lastField.current = e.target;
               }}
-              className="rounded-2xl bg-white/80 p-4 sm:p-7">
-              <div className="mb-5 flex items-center justify-between gap-2">
-                <h2 className="font-valty text-2xl sm:text-3xl">
-                  {mode === "choose" ? "How shall we start?" : isGarden ? "Your invitation" : "Your words"}
-                </h2>
-                <button type="button" className="shrink-0 rounded-full bg-rose-100 px-4 py-3 text-sm font-medium text-[#91204b] lg:hidden"
-                  onClick={showPreview}>Preview</button>
-              </div>
-
-              {mode === "choose" && letterField && (
-                <div className="space-y-3">
-                  <button
-                    type="button"
-                    onClick={openInterview}
-                    className="flex w-full items-center gap-4 rounded-2xl border border-pink-200 bg-rose-50 p-5 text-left transition-all hover:border-pink-400 hover:shadow-md"
-                  >
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-pink-500 shadow-sm">
-                      <Wand2 size={20} />
-                    </span>
-                    <span>
-                      <span className="block text-lg font-semibold text-foreground">
-                        Help me write with AI
-                      </span>
-                      <span className="block text-sm text-muted-foreground">
-                        Answer {questionCount} short questions in Hinglish for a first draft.
-                      </span>
-                      {!user && !authLoading && (
-                        <span className="mt-1 block text-xs font-medium text-amber-700">
-                          Sign-in required
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("manual");
-                      track("editor_manual");
-                    }}
-                    className="flex w-full items-center gap-4 rounded-2xl border border-rose-200 bg-white p-5 text-left transition-all hover:border-pink-300 hover:bg-white"
-                  >
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-foreground/60 shadow-sm">
-                      <PenLine size={20} />
-                    </span>
-                    <span>
-                      <span className="block text-lg font-semibold text-foreground">
-                        Write it myself
-                      </span>
-                      <span className="block text-sm text-muted-foreground">
-                        {user ? "Start with your own words." : "No sign-in needed."}
-                      </span>
-                    </span>
-                  </button>
+              className={`divide-y divide-[#eadde2] rounded-2xl bg-white px-4 sm:px-8 [&_:is(input,textarea)]:scroll-mb-48! ${mode === "choose" ? "" : "lg:rounded-b-none"}`}>
+              <section aria-labelledby="words-title" className="py-6 sm:py-8">
+                <div className="mb-5 flex items-baseline justify-between gap-3">
+                  <h2 id="words-title" className="font-valty text-2xl sm:text-3xl">
+                    {mode === "choose" ? "How shall we start?" : isGarden ? "Your invitation" : "Your words"}
+                  </h2>
+                  {(mode === "manual" || (mode === "ai" && detailsOpen)) && (
+                    <p className="shrink-0 text-sm text-(--ll-ink-700)"><span aria-hidden className="text-[#be245a]">*</span> Required</p>
+                  )}
                 </div>
-              )}
 
-              {/* After the interview: the preview is what they review, so the
-                  fields stay folded away unless they want to tweak one. */}
-              {mode === "ai" && (
-                <div>
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                    <p className="font-semibold text-emerald-900">Your draft is ready</p>
-                    <p className="mt-1 text-sm text-emerald-800/80">
+                {mode === "choose" && letterField && (
+                  <div>
+                    <button type="button" onClick={openInterview}
+                      className="flex w-full items-center justify-between gap-4 rounded-2xl bg-[#be245a] p-5 text-left text-white transition-colors hover:bg-[#a41f51] sm:p-6">
+                      <span>
+                        <span className="block text-lg font-semibold">Help me write with AI</span>
+                        <span className="mt-1 block text-sm leading-relaxed">
+                          Answer {questionCount} short questions in Hinglish for a first draft.
+                          {!user && !authLoading && " Sign-in required."}
+                        </span>
+                      </span>
+                      <ArrowRight size={20} aria-hidden className="shrink-0" />
+                    </button>
+                    <button type="button"
+                      onClick={() => {
+                        setMode("manual");
+                        track("editor_manual");
+                      }}
+                      className="mt-2 flex w-full items-center justify-between gap-4 rounded-2xl p-5 text-left transition-colors hover:bg-(--ll-blush-50) sm:p-6">
+                      <span>
+                        <span className="block text-lg font-semibold">Write it myself</span>
+                        <span className="mt-1 block text-sm text-(--ll-ink-700)">
+                          {user ? "Start with your own words." : "No sign-in needed."}
+                        </span>
+                      </span>
+                      <ArrowRight size={20} aria-hidden className="shrink-0 text-[#a41f51]" />
+                    </button>
+                  </div>
+                )}
+
+                {/* After the interview: the preview is what they review, so the
+                    fields stay folded away unless they want to tweak one. */}
+                {mode === "ai" && (
+                  <div>
+                    <p className="font-semibold">Your draft is ready</p>
+                    <p className="mt-1 text-sm text-(--ll-ink-700)">
                       Read the preview and edit any details before sharing.
                     </p>
-                    <button
-                      type="button"
-                      onClick={openInterview}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
-                    >
-                      <RefreshCw size={14} /> Try another draft
-                    </button>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setDetailsOpen((open) => !open)} aria-expanded={detailsOpen}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#be245a] px-4 text-sm font-medium text-[#a41f51] transition-colors hover:bg-(--ll-rose-100)">
+                        Edit details
+                        <ChevronDown size={17} aria-hidden className={`transition-transform ${detailsOpen ? "rotate-180" : ""}`} />
+                      </button>
+                      <button type="button" onClick={openInterview}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-[#a41f51] transition-colors hover:bg-(--ll-rose-100)">
+                        <RefreshCw size={15} aria-hidden /> Try another draft
+                      </button>
+                    </div>
+                    {detailsOpen && <div className="mt-6">{fieldsBlock}</div>}
                   </div>
+                )}
 
-                  <button
-                    type="button"
-                    onClick={() => setDetailsOpen((open) => !open)}
-                    aria-expanded={detailsOpen}
-                    className="mt-4 flex w-full items-center justify-between rounded-xl border border-white/80 bg-white/60 px-4 py-3 text-sm font-medium text-foreground/80 hover:border-pink-300"
-                  >
-                    Edit details
-                    <ChevronDown
-                      size={18}
-                      className={`transition-transform ${detailsOpen ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                  {detailsOpen && <div className="mt-5">{fieldsBlock}</div>}
-                </div>
-              )}
+                {mode === "manual" && fieldsBlock}
 
-              {mode === "manual" && (
-                <>
-                  {id !== "wish-garden" && letterField && (
-                    <button
-                      type="button"
-                      onClick={openInterview}
-                      className="mb-6 flex w-full items-center gap-3 rounded-2xl border border-pink-200 bg-rose-50 p-4 text-left transition-all hover:border-pink-400 hover:shadow-md"
-                    >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-pink-500 shadow-sm">
-                        <Wand2 size={18} />
-                      </span>
-                      <span>
-                        <span className="block font-semibold text-foreground">
-                          Help me write with AI
-                        </span>
-                        <span className="block text-sm text-muted-foreground">
-                          Answer {questionCount} questions in Hinglish. Keep what you’ve written.{!user && " Sign-in required."}
-                        </span>
-                      </span>
-                    </button>
-                  )}
-                  {fieldsBlock}
-                </>
-              )}
+                {mode !== "choose" && (id === "new-year" || id === "from-where-i-stood") && !editId && (
+                  <p className="mt-6 text-sm leading-relaxed text-(--ll-ink-700)">
+                    Sharing with everyone?{" "}
+                    <Link href="/templates/wish-garden" className="font-medium text-[#a41f51] underline underline-offset-4">
+                      Create one garden where each visitor plants a New Year wish
+                    </Link>
+                  </p>
+                )}
+                {isGarden && (
+                  <p className="mt-6 max-w-prose text-sm leading-relaxed text-(--ll-ink-700)">
+                    Share one link with everyone. Anyone with it can read your letter and plant a flower.
+                    The preview is a practice garden. Your shared garden starts empty.
+                  </p>
+                )}
+              </section>
 
-              {mode !== "choose" && (
-                <>
-              {(id === "new-year" || id === "from-where-i-stood") && !editId && (
-                <Link href="/templates/wish-garden" className="mt-6 block rounded-2xl bg-[#153e40] p-4 text-amber-50">
-                  <span className="block font-serif text-xl">Sharing with everyone?</span>
-                  <span className="text-sm">Create one garden where each visitor plants a New Year wish →</span>
-                </Link>
-              )}
-              {id === "wish-garden" && (
-                <p className="my-5 rounded-xl bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950">
-                  Share one link with everyone. Anyone with it can read your letter and plant a flower.
-                  The preview is a practice garden. Your shared garden starts empty.
-                </p>
-              )}
-              {/* Opening experience — only for templates that have scenes. */}
-              {sceneOptions.length > 0 && (
-                <div className="mt-8">
-                  <label className="mb-1 flex items-center gap-2 text-sm font-medium text-foreground/80">
-                    <Sparkles size={16} /> How should it open?
-                  </label>
-                  <p className="mb-3 text-xs text-muted-foreground">
+              {/* Only for templates that have openings to choose from. */}
+              {mode !== "choose" && sceneOptions.length > 0 && (
+                <section className="py-6 sm:py-8">
+                  <h2 id="opening-title" className="font-valty text-2xl sm:text-3xl">How it opens</h2>
+                  <p className="mt-1 mb-5 text-sm text-(--ll-ink-700)">
                     A full-screen moment they play through before reading your letter.
                   </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {sceneOptions.map((option) => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => {
-                          setScene(option.id);
-                          track("scene_select", { scene: option.id });
-                        }}
-                        aria-pressed={scene === option.id}
-                        className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-200 ${
-                          scene === option.id
-                            ? option.family !== "diwali"
-                              ? "border-rose-500 bg-linear-to-br from-rose-50 to-pink-50 ring-1 ring-rose-500/30 shadow-md"
-                              : "border-amber-500 bg-linear-to-br from-amber-50 to-orange-50 ring-1 ring-amber-500/30 shadow-md"
-                            : option.family !== "diwali"
-                              ? "border-white/80 bg-white/60 hover:border-rose-300 hover:bg-white"
-                              : "border-white/80 bg-white/60 hover:border-amber-300 hover:bg-white"
-                        }`}
-                      >
-                        <span className="text-2xl leading-none">{option.emoji}</span>
-                        <span>
-                          <span className="block text-sm font-semibold text-foreground">
-                            {option.name}
-                          </span>
-                          <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
-                            {option.blurb}
-                          </span>
-                        </span>
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setScene("")}
-                      aria-pressed={scene === ""}
-                      className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-[background-color,border-color] duration-200 sm:col-span-2 ${
-                        scene === ""
-                          ? "border-pink-500 bg-pink-50 ring-1 ring-pink-500/20"
-                          : "border-white/80 bg-white/60 hover:border-pink-300 hover:bg-white"
-                      }`}
-                    >
-                      <span className="text-2xl leading-none">💌</span>
-                      <span className="text-sm font-medium text-foreground/80">
-                        Classic envelope
-                      </span>
-                    </button>
+                  <OpeningPicker
+                    templateId={template.id}
+                    options={sceneOptions}
+                    value={scene}
+                    onChange={(next) => {
+                      setScene(next);
+                      if (next) track("scene_select", { scene: next });
+                    }}
+                    onPreview={() => setPreviewingScene(true)}
+                  />
+                  {/* The makers are dark; .ll-workspace would paint their text boxes white. */}
+                  <div className="[&_textarea]:border-violet-200/25! [&_textarea]:bg-[#120c33]! [&_textarea]:caret-amber-200! [&_textarea]:placeholder:text-violet-200/70!">
+                    {scene === "whole-city" && <StarMaker key={String(restored)} value={formData.starPath} change={(v) => handleInputChange("starPath", v)} />}
+                    {scene === "from-where-i-stood" && <PhotoPicker slots={slots} lines={formData} onLine={handleInputChange} />}
+                    {scene === "between-us" && <BridgeMaker data={formData} change={handleInputChange} />}
                   </div>
-                  {scene === "whole-city" && <StarMaker key={String(restored)} value={formData.starPath} change={(v) => handleInputChange("starPath", v)} />}
-                  {scene === "from-where-i-stood" && <PhotoPicker slots={slots} lines={formData} onLine={handleInputChange} />}
-                  {scene === "between-us" && <BridgeMaker data={formData} change={handleInputChange} />}
-                  {scene && (
-                    <button
-                      type="button"
-                      onClick={() => setPreviewingScene(true)}
-                      className="mt-3 inline-flex items-center gap-2 rounded-full bg-neutral-950 px-4 py-2 text-sm font-medium text-amber-100 shadow-md transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]"
-                    >
-                      <Play size={14} /> Preview the opening
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Font Selector */}
-              <div className="mt-8">
-                <label className="text-sm font-medium text-foreground/80 mb-3 flex items-center gap-2">
-                  <Type size={16} /> Choose Font Style
-                </label>
-                <div className="grid grid-cols-2 xs:grid-cols-3 gap-3">
-                  {FONTS.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setFont(option.id)}
-                      aria-pressed={font === option.id}
-                      className={`px-3 py-3 rounded-xl border transition-all text-sm relative overflow-hidden group ${
-                        font === option.id
-                          ? "bg-pink-50 border-pink-500 text-pink-700 font-medium ring-1 ring-pink-500/20"
-                          : "bg-white/60 border-white/80 hover:border-pink-300 hover:bg-white text-foreground/70"
-                      }`}
-                    >
-                      <span
-                        className={`block text-xl mb-1 ${option.headerClass}`}
-                      >
-                        Aa
-                      </span>
-                      {option.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-                </>
-              )}
-
-              {error && (
-                <motion.p
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-red-800 text-sm mt-4 p-3 bg-red-50 rounded-lg"
-                  role="alert" id="editor-error" tabIndex={-1}
-                >
-                  {error}
-                </motion.p>
+                </section>
               )}
 
               {mode !== "choose" && (
-                <div className="mt-6">
-                  <button type="button" className="mb-2 w-full py-3 font-medium text-[#a41f51] lg:hidden"
-                    onClick={showPreview}>Preview {noun}</button>
-                  <button type="submit" disabled={isSubmitting || Boolean(isEnhancing)}
-                    className="ll-btn ll-btn-primary w-full disabled:opacity-60">
+                <fieldset className="min-w-0 py-6 sm:py-8">
+                  <legend className="float-left mb-5 w-full font-valty text-2xl sm:text-3xl">Lettering</legend>
+                  <div className="clear-both">
+                    <FontPicker value={font} onChange={setFont} name={formData.recipientName} />
+                  </div>
+                </fieldset>
+              )}
+            </form>
+
+            {/* Outside the form so it can stay on screen past the form's end on
+                phones; `form=` ties the submit button (and Enter) back to it. */}
+            {mode !== "choose" && (
+              <div className="sticky bottom-0 z-20 order-last -mx-4 border-t border-[#eadde2] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-b-2xl lg:px-8 lg:py-4">
+                {error && (
+                  <p role="alert" id="editor-error" tabIndex={-1}
+                    className="mb-3 max-h-32 overflow-y-auto rounded-lg bg-red-50 p-3 text-sm text-red-800">
+                    {error}
+                  </p>
+                )}
+                <div className="flex gap-3">
+                  <button type="button" onClick={showPreview}
+                    className="min-h-12 rounded-full border border-[#dccbd2] px-5 font-medium text-[#a41f51] lg:hidden">Preview</button>
+                  <button type="submit" form="letter-form" disabled={isSubmitting || Boolean(isEnhancing)}
+                    className="ll-btn ll-btn-primary min-h-12 flex-1 px-4! py-3! disabled:opacity-60">
                     {isSubmitting ? (editId ? "Saving changes…" : "Creating link…")
                       : editId ? "Update " + noun : "Create share link"}
                   </button>
                 </div>
-              )}
-            </form>
+              </div>
+            )}
           </div>
 
           <div ref={preview} tabIndex={-1} aria-label="Letter preview" role="region"
-            className="scroll-mt-4 self-start lg:sticky lg:top-6">
-            <div className="mb-3 flex items-center justify-between gap-3">
+            className="scroll-mt-4 py-8 lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100svh-2rem)] lg:flex-col lg:self-start lg:py-0">
+            <div className="mb-3 flex min-h-11 shrink-0 items-center justify-between gap-3">
               <h2 className="font-valty text-2xl">{example ? "Sample letter" : isGarden ? "Practice garden" : "Live preview"}</h2>
-              <button type="button" className="py-3 text-sm font-medium text-[#a41f51] lg:hidden"
+              <button type="button" className="min-h-11 text-sm font-medium text-[#a41f51] lg:hidden"
                 onClick={() => {
                   const target = lastField.current?.isConnected ? lastField.current : form.current;
                   target?.focus({ preventScroll: true });
                   target?.scrollIntoView({ block: target === form.current ? "start" : "center" });
-                }}>Back to writing</button>
+                }}>{example ? "Back to start" : "Back to writing"}</button>
             </div>
-            <div className="relative overflow-hidden rounded-2xl shadow-[var(--ll-shadow-md)]">
-              {/* The real renderer, not a look-alike. What you see here is what
-                  the recipient gets, minus the envelope and the paced reveal —
-                  both would fight typing. */}
+            {/* The real renderer, not a look-alike. What you see here is what
+                the recipient gets, minus the envelope and the paced reveal —
+                both would fight typing. */}
+            <div className="overflow-hidden rounded-3xl lg:min-h-0 lg:overflow-y-auto">
               <CardPreview
                 scene={scene}
                 templateId={template.id}
@@ -971,7 +751,6 @@ function Editor({ id, card, savedPhotos, scope, owner }: {
                 variant="panel"
                 seed={template.id}
               />
-
             </div>
           </div>
         </div>

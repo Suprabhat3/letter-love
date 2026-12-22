@@ -1,197 +1,158 @@
-"use client";
-
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { motion } from "motion/react";
+import type { Metadata } from "next";
 import Image from "next/image";
-import { SparklesIcon } from "@/components/SparklesIcon";
-import { HeartIcon } from "@/components/HeartIcon";
-import { GlobeIcon } from "@/components/GlobeIcon";
+import Link from "next/link";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
+import ArtBand from "@/components/chapters/ArtBand";
+import { SAMPLE_LETTERS, SAMPLE_MEMORY } from "@/components/how/sampleLetters";
+import { sceneArt } from "@/lib/gallery";
+import { REACTIONS } from "@/lib/reactions";
+import type { SceneId } from "@/lib/scenes";
+import { cn } from "@/lib/utils";
+import styles from "./about.module.css";
+
+export const metadata: Metadata = {
+  title: "About LetterLove",
+  description:
+    "LetterLove helps you say the things that are hard to say out loud. Meet Suprabhat, who builds it, and see how a letter comes together.",
+};
+
+const h2 = "font-valty text-4xl leading-[1.05] text-balance text-(--ll-ink-900) md:text-[56px]";
+const h3 = "font-valty text-[26px] leading-[1.15] text-balance text-(--ll-ink-900) md:text-[32px]";
+const body = "mt-4 max-w-[46ch] text-base leading-[1.65] text-pretty text-(--ll-ink-700) md:text-[17px]";
+const link =
+  "font-semibold text-(--ll-ink-900) underline decoration-(--ll-rose-300) decoration-2 underline-offset-4 transition-colors hover:decoration-(--ll-rose-600) focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ll-rose-600)";
+
+// Real openings, each linked to a letter that starts with it.
+const OPENINGS: { scene: SceneId; name: string; href: string }[] = [
+  { scene: "lanterns", name: "Sky Lanterns", href: "/templates/diwali?scene=lanterns" },
+  { scene: "petal-rain", name: "Petal Rain", href: "/templates/love-letter?scene=petal-rain" },
+  { scene: "paper-boat", name: "The Paper Boat", href: "/templates/love-letter?scene=paper-boat" },
+];
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen font-sans bg-pink-50/30">
+    <div className="min-h-screen bg-(--ll-blush-50) font-sans">
       <Navbar />
-
-      <main className="pt-24 pb-16">
-        {/* Hero Section */}
-        <section className="relative px-6 lg:px-12 py-16 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-3xl mx-auto"
-          >
-            <h1 className="text-4xl md:text-6xl font-serif font-bold text-gray-900 mb-6 leading-tight">
-              Where Feelings Meet <span className="text-pink-500">AI</span> to
-              Create the Perfect Words.
+      <main>
+        <section className={styles.meadow}>
+          <ArtBand src="/hero-background.webp" className={styles.band} />
+          <div className={styles.intro}>
+            <h1 className="font-valty text-[44px] leading-none text-balance text-(--ll-ink-900) md:text-6xl xl:text-[76px]">
+              Some things are hard to <span className="text-(--ll-rose-600)">say out loud.</span>
             </h1>
-            <p className="text-lg md:text-xl text-gray-600 leading-relaxed mb-8">
-              LetterLove isn&apos;t just a tool, it&apos;s your personal cupid. We help
-              you articulate the emotions that are often too hard to say,
-              wrapping them in beautiful, AI-crafted letters.
+            <p className="mt-5 max-w-[42ch] text-[17px] leading-[1.6] text-pretty text-(--ll-ink-700) italic md:text-xl">
+              LetterLove helps you write them down, and hand them over beautifully.
             </p>
-          </motion.div>
-
-          <div className="absolute top-1/2 left-0 w-64 h-64 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 -z-10 animate-blob"></div>
-          <div className="absolute top-1/2 right-0 w-64 h-64 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 -z-10 animate-blob animation-delay-2000"></div>
-        </section>
-
-        {/* What We Do Section */}
-        <section className="px-6 lg:px-12 py-16 bg-white/50 backdrop-blur-sm">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-5xl font-serif font-bold text-gray-800 mb-4">
-                What We Do
-              </h2>
-              <div className="w-24 h-1 bg-pink-400 mx-auto rounded-full"></div>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-8">
-              <FeatureCard
-                icon={<HeartIcon className="w-8 h-8 text-red-500" />}
-                title="Heartfelt Expressions"
-                description="We translate your raw feelings into polished, touching letters. Whether it's love, apology, or gratitude, we find the right words."
-              />
-              <FeatureCard
-                icon={<SparklesIcon className="w-8 h-8 text-yellow-500" />}
-                title="AI-Powered Magic"
-                description="Our smart AI, Eugene, understands context and nuance, crafting messages that feel personal and authentic, not robotic."
-              />
-              <FeatureCard
-                icon={<GlobeIcon className="w-8 h-8 text-blue-500" />}
-                title="Universal Connection"
-                description="Love implies no language barriers. We help you connect with loved ones, bridging gaps with perfectly phrased sentiments."
-              />
-            </div>
           </div>
         </section>
 
-        {/* Founder Section */}
-        <section className="px-6 lg:px-12 py-20">
-          <div className="max-w-5xl mx-auto bg-white rounded-3xl p-8 md:p-12 shadow-xl shadow-pink-100/50 border border-pink-100">
-            <div className="grid md:grid-cols-2 gap-12 items-center">
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                className="relative"
-              >
-                <div className="aspect-[4/5] relative rounded-2xl overflow-hidden shadow-lg transform rotate-[-2deg] hover:rotate-0 transition-transform duration-500 bg-white">
-                  <Image
-                    src="/founder.png"
-                    alt="Founder"
-                    fill
-                    className="object-cover hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <div className="absolute -bottom-6 -right-6 w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center shadow-lg animate-bounce-slow">
-                  <span className="text-2xl">👋</span>
-                </div>
-              </motion.div>
+        <section aria-labelledby="founder-title" className="relative px-4 sm:px-6">
+          <article className={styles.letter}>
+            <figure className={styles.photo}>
+              <Image src="/founder.webp" alt="Suprabhat, the developer who makes LetterLove" width={960} height={1104}
+                sizes="(min-width: 768px) 300px, 220px" />
+            </figure>
+            <h2 id="founder-title" className={styles.hello}>Hi, I&apos;m Suprabhat!</h2>
+            <p className={styles.opening}>
+              I built LetterLove with a simple belief: everyone deserves to feel special, but not everyone finds it
+              easy to put their feelings into words.
+            </p>
+            <p>
+              As a developer and a romantic at heart, I wanted to combine technology with emotion. I realized that in
+              our fast-paced digital world, the art of letter writing was fading. LetterLove is my attempt to bring it
+              back, modernized, accessible, and just as touching.
+            </p>
+            <p>
+              When I&apos;m not coding, you&apos;ll find me exploring new coffee shops, reading, or dreaming up new
+              ways to make the internet a friendlier, warmer place.
+            </p>
+            <p className={styles.signature}>Suprabhat</p>
+            <ul className={styles.contact}>
+              <li><Link className={link} href="/contact">Write to me</Link></li>
+              <li><a className={link} href="https://x.com/suprabhat_3" target="_blank" rel="noopener noreferrer">Follow on X</a></li>
+              <li><a className={link} href="https://www.linkedin.com/in/suprabhatt/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn</a></li>
+            </ul>
+          </article>
+        </section>
 
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-              >
-                <h3 className="text-pink-600 font-semibold tracking-wide uppercase mb-2">
-                  Know the Founder
-                </h3>
-                <h2 className="text-4xl font-serif font-bold text-gray-900 mb-6">
-                  Hi, I&apos;m Suprabhat!
-                </h2>
+        <section aria-labelledby="how-title" className="mx-auto max-w-[1200px] px-6 pt-24 pb-20 md:pt-36 md:pb-32">
+          <h2 id="how-title" className={h2}>
+            You bring the memory. <span className="text-(--ll-rose-600)">We help with the rest.</span>
+          </h2>
 
-                <div className="prose prose-lg text-gray-600 leading-relaxed space-y-4">
-                  <p>
-                    I built{" "}
-                    <span className="font-semibold text-pink-500">
-                      LetterLove
-                    </span>{" "}
-                    with a simple belief: everyone deserves to feel special, but
-                    not everyone finds it easy to put their feelings into words.
-                  </p>
-                  <p>
-                    As a developer and a romantic at heart, I wanted to combine
-                    technology with emotion. I realized that in our fast-paced
-                    digital world, the art of letter writing was fading.
-                    LetterLove is my attempt to bring it back, modernized,
-                    accessible, and just as touching.
-                  </p>
-                  <p>
-                    When I&apos;m not coding, you&apos;ll find me exploring new coffee
-                    shops, reading, or dreaming up new ways to make the internet
-                    a friendlier, warmer place.
-                  </p>
-                </div>
-                <div className="mt-8 flex flex-col sm:flex-row gap-4">
-                  <a
-                    href="https://x.com/suprabhat_3"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-6 py-3 bg-black text-white rounded-full font-medium hover:bg-gray-800 transition-colors w-full sm:w-auto text-center flex items-center justify-center gap-2"
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
-                    </svg>
-                    Follow on X
-                  </a>
-                  <a
-                    href="https://www.linkedin.com/in/suprabhatt/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-6 py-3 border border-gray-300 rounded-full font-medium hover:bg-gray-50 transition-colors text-gray-700 w-full sm:w-auto text-center flex items-center justify-center gap-2"
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"
-                        clipRule="evenodd"
-                      ></path>
-                    </svg>
-                    Connect on LinkedIn
-                  </a>
-                </div>
-              </motion.div>
+          <div className="mt-14 grid items-center gap-10 md:mt-20 lg:grid-cols-[5fr_7fr] lg:gap-20">
+            <div>
+              <h3 className={h3}>One small memory becomes a letter</h3>
+              <p className={body}>
+                Eugene, our AI, asks a few questions only you can answer, then writes in the tone you choose. Answer in
+                English or Hinglish and the letter comes back the way you talk. Every word stays yours to change.
+              </p>
             </div>
+            <div className={styles.pair}>
+              <figure className={styles.note}>
+                <figcaption>You tell us</figcaption>
+                <p lang="hi-Latn">{SAMPLE_MEMORY}</p>
+              </figure>
+              <figure className={styles.result}>
+                <figcaption>We write</figcaption>
+                <p>{SAMPLE_LETTERS.romantic.body}</p>
+              </figure>
+            </div>
+          </div>
+
+          <div className="mt-20 grid items-center gap-10 md:mt-32 lg:grid-cols-[7fr_5fr] lg:gap-20">
+            <ul className={cn(styles.prints, "max-lg:order-2")}>
+              {OPENINGS.map(({ scene, name, href }) => {
+                const art = sceneArt(scene);
+                return (
+                  <li key={scene}>
+                    <Link href={href} className={styles.print}>
+                      <span className={styles.picture}>
+                        <Image src={art.src} alt="" fill sizes="(min-width: 1024px) 260px, 40vw"
+                          className="object-cover" style={{ objectPosition: art.position }} />
+                      </span>
+                      {name}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div>
+              <h3 className={h3}>Opening it is part of the gift</h3>
+              <p className={body}>
+                Some letters arrive in a sealed envelope. Others begin with a scene to play through: lanterns to
+                release, petals to stir, a paper boat to follow. Then your words appear.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-20 grid items-center gap-10 md:mt-32 lg:grid-cols-[5fr_7fr] lg:gap-20">
+            <div>
+              <h3 className={h3}>They can answer you</h3>
+              <p className={body}>
+                You share one link, and they don&apos;t need an account to open it. They can leave a reaction or write
+                a letter back, and you&apos;ll see it with your letters.
+              </p>
+            </div>
+            <ul aria-label="Reactions they can leave" className={styles.reactions}>
+              {REACTIONS.map(({ emoji, label }) => (
+                <li key={emoji}><span aria-hidden>{emoji}</span>{label}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section aria-labelledby="start-title" className={styles.sunset}>
+          <ArtBand src="/ch3-sunset.webp" className="-z-10" />
+          <div className="mx-auto max-w-[640px] px-6 text-center">
+            <h2 id="start-title" className={h2}>Someone just came to mind.</h2>
+            <p className="mt-4 text-[17px] leading-[1.6] text-(--ll-ink-900) md:text-xl">Start with one thing you never told them.</p>
+            <Link href="/templates" className="ll-btn ll-btn-primary mt-8">Write them a letter</Link>
           </div>
         </section>
       </main>
-
       <Footer />
     </div>
-  );
-}
-
-function FeatureCard({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <motion.div
-      whileHover={{ y: -5 }}
-      className="p-8 rounded-2xl bg-white border border-pink-50 shadow-lg shadow-pink-100/20 hover:shadow-xl hover:shadow-pink-100/40 transition-all duration-300"
-    >
-      <div className="bg-pink-50 w-16 h-16 rounded-2xl flex items-center justify-center mb-6 mx-auto">
-        {icon}
-      </div>
-      <h3 className="text-xl font-bold text-gray-800 mb-3">{title}</h3>
-      <p className="text-gray-600 leading-relaxed">{description}</p>
-    </motion.div>
   );
 }
