@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import dynamic from "next/dynamic";
 import type { Phase } from "@/lib/theme";
 import { resolveTheme } from "@/lib/theme";
 import type { PublicCard } from "@/lib/types";
@@ -19,7 +20,7 @@ import EnvelopeGate from "./EnvelopeGate";
 import SceneGate from "./scenes/SceneGate";
 import Stationery from "./scenes/Stationery";
 import { track } from "@/lib/analytics";
-import { isStationery, sceneFamily, scenesForTemplate } from "@/lib/scenes";
+import { isStationery, sceneFamily, sceneLoan, scenesForTemplate } from "@/lib/scenes";
 import { citySigns } from "@/lib/city";
 import { ROOF_FIELDS, roofMoments } from "@/lib/rooftop";
 import { lookOf } from "./scenes/families";
@@ -27,6 +28,11 @@ import { getFontClasses } from "@/lib/fonts";
 import ReactionBar from "./ReactionBar";
 import ReplyCta from "./ReplyCta";
 import StoryShareButton from "./StoryShareButton";
+import MadeWith from "./MadeWith";
+import { MIRROR_TEMPLATE, mirrorLine } from "@/lib/mirror";
+
+// Only one template is read in a mirror; the rest shouldn't download it.
+const MirrorGate = dynamic(() => import("@/components/mirror/MirrorGate"));
 
 /** Feeds `.ll-rise-in`'s per-node delay without a style object per call site. */
 const delay = (ms: number) => ({ "--ll-delay": `${ms}ms` }) as CSSProperties;
@@ -61,17 +67,22 @@ export default function CardView({ card }: { card: PublicCard }) {
   const scene = scenesForTemplate(card.templateId).some((s) => s.id === style.scene)
     ? style.scene
     : undefined;
-  const family = scene ? sceneFamily(scene) : undefined;
-  const look = scene ? lookOf(scene) : undefined;
+  // A borrowed scene is only the way in. What follows is the template's own
+  // letter on its own page, so nothing below takes the scene family's look.
+  const borrowed = Boolean(sceneLoan(card.templateId, scene));
+  const family = scene && !borrowed ? sceneFamily(scene) : undefined;
+  const look = scene && !borrowed ? lookOf(scene) : undefined;
 
   // A card with no envelope is revealed from the start — which is every card
   // written before the envelope shipped. See readCardStyle: a link someone has
   // already sent must not change behaviour underneath them.
-  const sealed = Boolean(scene) || theme.envelope.enabled;
+  const mirrored = card.templateId === MIRROR_TEMPLATE;
+  const sealed = mirrored || Boolean(scene) || theme.envelope.enabled;
   const [revealed, setRevealed] = useState(!sealed);
-  // A scene card's letter writes itself out; nothing below it should start
-  // asking for reactions until the reader has reached the signature.
-  const [read, setRead] = useState(!scene);
+  // A home scene's letter writes itself out; nothing below it should start
+  // asking for reactions until the reader has reached the signature. Behind a
+  // borrowed scene the letter behaves as it does out of its envelope.
+  const [read, setRead] = useState(!look);
 
   const [counts, setCounts] = useState(card.reactionCounts);
   const [mine, setMine] = useState<readonly ReactionEmoji[]>([]);
@@ -120,7 +131,7 @@ export default function CardView({ card }: { card: PublicCard }) {
     () =>
       look?.Ambience
         ? { ...theme, ambient: { ...theme.ambient, enabled: false }, decor: [] }
-        : scene
+        : look
         ? {
             ...theme,
             ambient: {
@@ -129,7 +140,7 @@ export default function CardView({ card }: { card: PublicCard }) {
             },
           }
         : theme,
-    [scene, theme, look],
+    [theme, look],
   );
 
   const letter = (
@@ -254,7 +265,10 @@ export default function CardView({ card }: { card: PublicCard }) {
             setRevealed(true);
             setRead(true);
           }}>
-          <div className="flex justify-center border-t border-[#8b6c4933] pt-4 text-center">{actions}</div>
+          <div className="flex flex-col items-center gap-4 border-t border-[#8b6c4933] pt-4 text-center">
+            {actions}
+            <MadeWith linked className="text-[#785747]" />
+          </div>
         </Stationery>
       </main>
     );
@@ -269,7 +283,17 @@ export default function CardView({ card }: { card: PublicCard }) {
       backdrop={scene === "between-us" ? "linear-gradient(#09113266, #091132bb), url(/openings/bridge-sky.webp) center / cover" : look?.backdrop}
       ambience={look?.Ambience ? <look.Ambience seed={card.id} /> : undefined}
     >
-      {scene && look ? (
+      {mirrored ? (
+        <MirrorGate
+          cardId={card.id}
+          to={content.recipientName?.trim() ?? ""}
+          from={content.senderName?.trim() ?? ""}
+          line={mirrorLine(content)}
+          onOpen={() => setRevealed(true)}
+        >
+          {letter}
+        </MirrorGate>
+      ) : scene && look ? (
         <SceneGate
           scene={scene}
           cardId={card.id}
@@ -292,6 +316,18 @@ export default function CardView({ card }: { card: PublicCard }) {
           onOpen={() => setRevealed(true)}
           onRead={() => setRead(true)}
         />
+      ) : scene ? (
+        <SceneGate
+          scene={scene}
+          templateId={card.templateId}
+          cardId={card.id}
+          to={content.recipientName?.trim() ?? ""}
+          from={content.senderName?.trim() ?? ""}
+          wish={content.wish}
+          onOpen={() => setRevealed(true)}
+        >
+          {letter}
+        </SceneGate>
       ) : sealed ? (
         <EnvelopeGate
           spec={theme.envelope}
@@ -308,13 +344,7 @@ export default function CardView({ card }: { card: PublicCard }) {
 
       {revealed && read && actions}
 
-      <p
-        className={`text-center text-xs italic font-serif ${
-          look ? look.footerClass : "text-muted-foreground/50"
-        }`}
-      >
-        Made with LetterLove 💕
-      </p>
+      <MadeWith linked={revealed && read} className={look ? look.footerClass : "text-foreground/60"} />
     </CardStage>
   );
 }

@@ -11,6 +11,9 @@
 //   dandelionOg  dusk, the hand holding up a half-blown clock, its seeds
 //                drifting up to the name glowing in the sky
 //
+// The last two are also lent to other templates (LOANS in lib/scenes.ts). There
+// they read "A letter for Anna, from Priya": nobody's birthday.
+//
 // The painted art is pre-cut by scripts/og-art-birthday.py into public/og/
 // (Satori draws PNG/JPEG, not WebP); geometry shared with that script is
 // marked "as in og-art-birthday.py". Never shows the letter body: names (and
@@ -18,6 +21,7 @@
 
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
+import { sceneLoan } from "@/lib/scenes";
 import { ogArt, type OgCard, type SceneOg } from "../ogArt";
 import { clip, googleFont, localFont, rng, type Font } from "../ogFonts";
 
@@ -38,6 +42,12 @@ function names(card: OgCard, max = 24): Names {
   const to = clip(card.content.recipientName?.trim() ?? "", max);
   const sender = clip(card.content.senderName?.trim() ?? "", 22);
   return { to, from: sender ? `A birthday letter from ${sender}` : "A birthday letter, just for you" };
+}
+
+/** The same for a letter that borrows the scene. The name is never empty: "A letter for you". */
+function plainNames(card: OgCard): Names {
+  const sender = clip(card.content.senderName?.trim() ?? "", 22);
+  return { to: names(card).to || "you", from: sender ? `from ${sender}` : "Tap to open it" };
 }
 
 /** Rough rendered width of `text` in the Lucy hand at `px` (measured on the font). */
@@ -537,7 +547,8 @@ export const balloonsOg: SceneOg = async (card, size) => {
   const img = await art(files);
   if (!img) return null;
 
-  const { to, from } = names(card);
+  const loan = sceneLoan(card.templateId, "balloon-release");
+  const { to, from } = loan ? plainNames(card) : names(card);
   const { fonts, hand, serif } = await loadFonts(`${from}${BRAND}`);
   const rand = rng(card.id);
 
@@ -587,7 +598,7 @@ export const balloonsOg: SceneOg = async (card, size) => {
           textShadow: "0 2px 3px rgba(120,60,40,0.45), 0 0 26px rgba(150,70,40,0.55)",
         }}
       >
-        <div style={{ display: "flex", fontSize: hbPx, lineHeight: 1.05 }}>Happy Birthday</div>
+        <div style={{ display: "flex", fontSize: hbPx, lineHeight: 1.05 }}>{loan ? "A letter for" : "Happy Birthday"}</div>
         {name.lines.map((line, i) => (
           <div key={i} style={{ display: "flex", fontSize: name.px, lineHeight: 1.05, marginTop: i ? -name.px * 0.12 : 4 }}>
             {line}
@@ -628,12 +639,13 @@ export const dandelionOg: SceneOg = async (card, size) => {
   const img = await art(files);
   if (!img) return null;
 
-  const { to, from } = names(card);
+  const loan = sceneLoan(card.templateId, "dandelion");
+  const { to, from } = loan ? plainNames(card) : names(card);
   const { fonts, hand, serif } = await loadFonts(`${from}${BRAND}Make a wish`);
   const rand = rng(card.id);
 
   const big = to || "Happy Birthday";
-  const kicker = to ? "Happy Birthday" : "Make a wish";
+  const kicker = loan ? "A letter for" : to ? "Happy Birthday" : "Make a wish";
   const CX = 740;
   const name = fitName(big, 660, to ? 150 : 116, 50);
   const namePx = name.px;

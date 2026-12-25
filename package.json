@@ -13,7 +13,6 @@
     "@supabase/supabase-js": "^2.95.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "icon": "^0.0.3",
     "lucide-react": "^0.563.0",
     "motion": "^12.34.0",
     "next": "16.4.6",
@@ -21,14 +20,16 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
-    "sharp": "0.34.5",
-    "tailwind-merge": "^3.4.0"
+    "sharp": "^0.35.5",
+    "tailwind-merge": "^3.4.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^25.2.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "^4.1.18",

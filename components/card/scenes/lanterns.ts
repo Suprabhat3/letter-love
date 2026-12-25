@@ -16,6 +16,7 @@
 
 import {
   clamp,
+  drawMoon,
   drawParticles,
   drawSkyline,
   drawStars,
@@ -261,7 +262,11 @@ export const createLanterns: SceneFactory = (stage, io) => {
     c.ctx.fillRect(0, horizon, w, h - horizon);
     sky = c.canvas;
     stars = makeStars(mulberry32(hashString(`${io.seed}:lstars`)), w, horizon * 0.95, Math.round((w * horizon) / 2000));
-    skyline = makeSkyline(mulberry32(hashString(`${io.seed}:bank`)), w, horizon + 1, h * 0.09, "#05030a");
+    // Borrowed for Eid or Karwa Chauth: the festival's moon, and for Eid no
+    // temple on the far bank.
+    const moon = io.words?.moon;
+    if (moon) drawMoon(c.ctx, w * 0.82, h * 0.36, Math.min(w, h) * (moon === "gibbous" ? 0.05 : 0.04), moon);
+    skyline = makeSkyline(mulberry32(hashString(`${io.seed}:bank`)), w, horizon + 1, h * 0.09, "#05030a", moon !== "crescent");
 
     // The reflection: sky and bank flipped about the horizon, squashed a
     // little (water foreshortens), then darkened toward the viewer.

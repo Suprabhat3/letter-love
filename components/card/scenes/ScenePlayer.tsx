@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Mail, Volume2, VolumeX } from "lucide-react";
 import type { SceneId } from "@/lib/scenes";
-import { isStationery, SCENES } from "@/lib/scenes";
-import { lookOf } from "./families";
+import { isStationery, sceneLoan, SCENES } from "@/lib/scenes";
+import { borrowedTitle, lookOf } from "./families";
 import { useScene, type SceneFactory, type SceneIO } from "./engine";
 import { Sound } from "./sound";
 import Stationery, { type StationeryProps } from "./Stationery";
@@ -14,6 +14,8 @@ const MUTE_KEY = "ll.scene.muted";
 
 export interface ScenePlayerProps {
   scene: SceneId;
+  /** The letter's template. If it borrows this scene, the words change to suit it. */
+  templateId?: string;
   to: string;
   from: string;
   bridge?: SceneIO["bridge"];
@@ -77,7 +79,7 @@ export default function ScenePlayer(props: ScenePlayerProps) {
   return <CanvasPlayer {...props} scene={props.scene} />;
 }
 
-function CanvasPlayer({ scene, to, from, wish, bridge, city, moments, year, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
+function CanvasPlayer({ scene, templateId, to, from, wish, bridge, city, moments, year, age, seed, onDone, readLabel, sound: shared }: ScenePlayerProps & { scene: keyof typeof FACTORIES }) {
   const [own] = useState(() => (shared ? null : new Sound()));
   const sound = shared ?? own!;
   const [muted, setMuted] = useState(() => {
@@ -135,6 +137,8 @@ function CanvasPlayer({ scene, to, from, wish, bridge, city, moments, year, age,
 
   const meta = SCENES.find((s) => s.id === scene)!;
   const look = lookOf(scene);
+  const loan = sceneLoan(templateId, scene);
+  const title = loan ? borrowedTitle(to, from) : look.title(from);
 
   /** Audio can only start inside a gesture, so the first touch anywhere unlocks it. */
   const unlock = () => {
@@ -159,7 +163,8 @@ function CanvasPlayer({ scene, to, from, wish, bridge, city, moments, year, age,
   const io: SceneIO = {
     to,
     from,
-    wish,
+    wish: wish?.trim() || loan?.words?.wish,
+    words: loan && (loan.words ?? {}),
     bridge,
     city,
     moments,
@@ -175,14 +180,14 @@ function CanvasPlayer({ scene, to, from, wish, bridge, city, moments, year, age,
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={look.title(from)}
+      aria-label={title}
       onPointerDownCapture={unlock}
       onKeyDownCapture={unlock}
       className={`fixed inset-0 z-100 overflow-hidden bg-black transition-opacity duration-700 ease-out-soft ${
         leaving ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      <SceneCanvas key={scene} factory={FACTORIES[scene]} io={io} label={scene === "between-us" ? "Somewhere Between Us. " + hint : `${meta.name}: ${meta.blurb}`} />
+      <SceneCanvas key={scene} factory={FACTORIES[scene]} io={io} label={scene === "between-us" ? "Somewhere Between Us. " + hint : `${meta.name}: ${loan?.blurb ?? meta.blurb}`} />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 md:p-6">
         <p
@@ -190,7 +195,7 @@ function CanvasPlayer({ scene, to, from, wish, bridge, city, moments, year, age,
             meta.daylight ? "text-[#7a1f3d]/85 [text-shadow:0_1px_10px_rgba(255,255,255,0.8)]" : look.sceneTitleClass
           }`}
         >
-          {look.title(from)}
+          {title}
         </p>
         <div className="pointer-events-auto relative flex items-center gap-2">
           {/* Sound is opt-in and inaudible until the first touch, so say it

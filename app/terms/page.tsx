@@ -87,12 +87,7 @@ export default function TermsPage() {
               </p>
 
               <div className="mt-12 pt-8 border-t border-gray-100 text-center text-sm text-gray-500">
-                Last Updated:{" "}
-                {new Date().toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
-                })}
+                Last Updated: November 27, 2026
               </div>
             </div>
           </motion.div>

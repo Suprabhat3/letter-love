@@ -20,6 +20,7 @@ import {
   type SceneFactory,
 } from "./engine";
 import { painting } from "./paintedOpening";
+import type { SceneWords } from "@/lib/scenes";
 
 /** Each plate: where play happens, where the window ends, and how big a saucer is there. */
 const PLATES = {
@@ -54,6 +55,12 @@ const OPENS: { dx: number; dy: number; travel: number }[] = [
   { dx: 1, dy: 0, travel: 600 },
   { dx: 0, dy: 1, travel: 800 },
 ];
+
+/** First attempts, two to a fold, and the line they settle on. */
+const NOTE: NonNullable<SceneWords["note"]> = {
+  crossed: ["hey so", "okay wait", "I don't know how", "to say this", "promise you", "won't laugh"],
+  vow: "no more drafts.",
+};
 
 const INK = "#2d4777";
 const HAND = "lucy, cursive";
@@ -150,12 +157,13 @@ export const createCafeNote: SceneFactory = (stage, io) => {
         front.stroke();
       }
     };
-    crossed("hey so", 80, 540, 56);
-    crossed("okay wait", 110, 670, 50);
-    crossed("I don't know how", 660, 170, 46);
-    crossed("to say this", 690, 245, 46);
-    crossed("promise you", 660, 440, 44);
-    crossed("won't laugh", 700, 510, 44);
+    const note = io.words?.note ?? NOTE;
+    crossed(note.crossed[0], 80, 540, 56);
+    crossed(note.crossed[1], 110, 670, 50);
+    crossed(note.crossed[2], 660, 170, 46);
+    crossed(note.crossed[3], 690, 245, 46);
+    crossed(note.crossed[4], 660, 440, 44);
+    crossed(note.crossed[5], 700, 510, 44);
     // The real beginning, written without stopping.
     const greeting = name ? `Hey ${name},` : "Hey you,";
     let px = 70;
@@ -166,7 +174,7 @@ export const createCafeNote: SceneFactory = (stage, io) => {
     }
     front.fillText(greeting, 110, 990);
     front.font = `50px ${HAND}`;
-    front.fillText("no more drafts.", 140, 1120);
+    front.fillText(note.vow, 140, 1120);
     front.fillText("here it is —", 140, 1230);
     // The outside, what they see first.
     const address = name ? `For ${name}` : "For you";

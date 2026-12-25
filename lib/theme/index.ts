@@ -44,6 +44,7 @@ import {
   crushTheme,
   justBecauseTheme,
   longDistanceTheme,
+  mirrorTheme,
   openWhenTheme,
   proposalTheme,
   reasonsTheme,
@@ -92,6 +93,7 @@ const DRAFTS: Record<string, ThemeDraft> = {
   "long-distance": longDistanceTheme,
   "crush-confession": crushTheme,
   "just-because": justBecauseTheme,
+  "mirror-letter": mirrorTheme,
 };
 
 /** Every theme id a card may legitimately name in `_style.themeId`. */

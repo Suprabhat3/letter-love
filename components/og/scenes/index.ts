@@ -4,6 +4,7 @@
 
 import type { SceneId } from "@/lib/scenes";
 import type { SceneOg } from "../ogArt";
+import { borrowedOg } from "./borrowed";
 import { wishOg, surpriseOg, balloonsOg, dandelionOg } from "./birthday";
 import { cafeOg, draftsOg, trainOg, butterfliesOg } from "./confession";
 import { ribbonOg, paperBoatOg } from "./love";
@@ -26,4 +27,17 @@ export const SCENE_OG: Partial<Record<SceneId, SceneOg>> = {
   butterflies: butterfliesOg,
   "ribbon-bundle": ribbonOg,
   "paper-boat": paperBoatOg,
+};
+
+/**
+ * Code-drawn scenes on loan to another template. At home they keep their
+ * family's preview, whose words would be wrong for a letter to Maa.
+ */
+export const BORROWED_OG: Partial<Record<SceneId, SceneOg>> = {
+  "rose-bloom": borrowedOg("rose-bloom"),
+  "petal-rain": borrowedOg("petal-rain"),
+  constellation: borrowedOg("constellation"),
+  phuljhari: borrowedOg("phuljhari"),
+  rangoli: borrowedOg("rangoli"),
+  lanterns: borrowedOg("lanterns"),
 };

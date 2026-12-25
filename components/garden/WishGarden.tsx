@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, CloudRain, Mail, RefreshCw, Share2, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { bedSize, seeds, visitorName, type Flower, type GardenState } from "@/lib/garden";
 import { getFontClasses, type FontId } from "@/lib/fonts";
+import { markSignupSource, track } from "@/lib/analytics";
 import { reportOpen } from "@/lib/engagement-client";
 import { Sound } from "../card/scenes/sound";
 import Bloom from "./Bloom";
@@ -190,6 +192,16 @@ export default function WishGarden({ content, cardId, font = "default" }: Props)
     } else if (slot === spot && step === "dig") dig();
   }
 
+  // One link reaches a whole group, so this is where the next garden starts.
+  const ownGarden = (where: string) => (
+    <Link href="/templates/wish-garden" className={where === "letter" ? s.own : s.brand} onClick={() => {
+      track("brand_click", { from: "garden_" + where });
+      markSignupSource("garden");
+    }}>
+      {where === "letter" ? "Start a garden of your own" : "Made with LetterLove. Start a garden of your own"}
+    </Link>
+  );
+
   const hint = {
     explore: selected ? (selected.slot === mine ? "Your flower" : selected.name || "A visitor") + " · " + seeds[selected.seed].wish :
       (count ? "Touch a flower to discover a wish" : "Be the first to plant a wish"),
@@ -300,6 +312,7 @@ export default function WishGarden({ content, cardId, font = "default" }: Props)
               setStep("explore"); setError(""); setSpot(-1);
             }}>Back to garden</button>}
           </div>
+          {cardId && step === "explore" && ownGarden("footer")}
         </footer>
       </div>
 
@@ -332,6 +345,7 @@ export default function WishGarden({ content, cardId, font = "default" }: Props)
             <article className={getFontClasses(font).body}>{content.message}</article>
             <div className={s.signature}>{content.senderName}</div>
             <button type="button" className={s.primary} onClick={() => setStep("explore")}>Return to the garden</button>
+            {cardId && ownGarden("letter")}
           </>}
         </div>
       </div>}

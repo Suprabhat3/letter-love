@@ -11,8 +11,10 @@ import {
   interviewFor,
   pickAnswers,
   pickNames,
+  readRelation,
   type InterviewQuestion,
   type LetterNames,
+  type RelationId,
 } from "@/lib/interview";
 import { buildLetterPrompt } from "@/lib/prompts/letter";
 import type { PromptPair } from "@/lib/prompts/enhance";
@@ -35,6 +37,8 @@ export interface LetterInput {
   questions: InterviewQuestion[];
   answers: Record<string, string>;
   names: LetterNames;
+  /** Who the letter is for. Absent when the template implies it or it was skipped. */
+  relation?: RelationId;
 }
 
 /**
@@ -61,7 +65,7 @@ export async function readLetterInput(
 
   // The question list is re-derived from the template rather than trusted from
   // the body, so the answer map can only contain keys we actually asked for.
-  const questions = interviewFor(template.id, template.category);
+  const { questions } = interviewFor(template.id);
   const answers = pickAnswers(questions, body.answers);
   if (Object.keys(answers).length === 0) {
     throw new ApiError(400, "Answer at least one question first.");
@@ -77,6 +81,7 @@ export async function readLetterInput(
     questions,
     answers,
     names: pickNames(body.names),
+    relation: readRelation(template.id, body.relation),
   };
 }
 

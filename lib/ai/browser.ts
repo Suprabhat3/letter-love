@@ -9,7 +9,7 @@
 
 import { supabase } from "@/lib/supabase";
 import { cleanOutput } from "@/lib/prompts/sanitize";
-import type { LetterNames } from "@/lib/interview";
+import type { LetterNames, RelationId } from "@/lib/interview";
 import type { ToneId } from "@/lib/tones";
 
 const GENERIC = "Couldn't reach the AI. Check your connection and try again.";
@@ -63,6 +63,7 @@ export interface LetterRequest {
   tone: ToneId;
   answers: Record<string, string>;
   names: LetterNames;
+  relation?: RelationId;
 }
 
 /**

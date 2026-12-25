@@ -6,9 +6,11 @@ import { resolveColor, resolveTheme } from "@/lib/theme";
 import { diwaliOgImage } from "@/components/og/DiwaliOg";
 import { loveOgImage } from "@/components/og/LoveOg";
 import { confessionOgImage } from "@/components/og/ConfessionOg";
+import { mirrorOgImage } from "@/components/og/MirrorOg";
 import { crawlerFriendly } from "@/components/og/respond";
-import { SCENE_OG } from "@/components/og/scenes";
-import { scenesForTemplate } from "@/lib/scenes";
+import { BORROWED_OG, SCENE_OG } from "@/components/og/scenes";
+import { MIRROR_TEMPLATE } from "@/lib/mirror";
+import { sceneLoan, scenesForTemplate } from "@/lib/scenes";
 
 // Route segment config
 export const alt = "LetterLove Card Preview";
@@ -77,7 +79,7 @@ export default async function Image({
   const scene = scenesForTemplate(card.templateId).some((s) => s.id === card.style.scene)
     ? card.style.scene
     : undefined;
-  const sceneOg = scene ? SCENE_OG[scene] : undefined;
+  const sceneOg = scene && ((sceneLoan(card.templateId, scene) && BORROWED_OG[scene]) || SCENE_OG[scene]);
   if (sceneOg) {
     const image = await sceneOg(card, size).catch(() => null);
     if (image) return crawlerFriendly(image);
@@ -94,6 +96,10 @@ export default async function Image({
   }
   if (card.templateId === "crush-confession") {
     return crawlerFriendly(await confessionOgImage(card, size));
+  }
+
+  if (card.templateId === MIRROR_TEMPLATE) {
+    return crawlerFriendly(await mirrorOgImage(card, size));
   }
 
   const content = card.content;

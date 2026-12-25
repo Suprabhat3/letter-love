@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { sceneLoan } from "@/lib/scenes";
 import { ogArt, type SceneOg } from "../ogArt";
 import { clip, googleFont, localFont, type Font } from "../ogFonts";
 
@@ -51,10 +52,12 @@ function address(name: string, width: number, max: number, minOneLine: number, m
   return { lines: best.filter(Boolean), size: Math.floor(size) };
 }
 
-function names(content: Record<string, string | undefined>) {
+/** `plain`: the letter only borrows the scene, so it may not be a love letter. */
+function names(content: Record<string, string | undefined>, plain = false) {
   const recipient = clip(content.recipientName?.trim() || "you", 24);
   const sender = content.senderName?.trim();
-  const line = sender ? `A love letter from ${clip(sender, 26)}` : "A love letter, just for you";
+  const kind = plain ? "A letter" : "A love letter";
+  const line = sender ? `${kind} from ${clip(sender, 26)}` : `${kind}, just for you`;
   return { recipient, line };
 }
 
@@ -206,7 +209,7 @@ export const paperBoatOg: SceneOg = async (card, size) => {
   const backdrop = await ogArt("paper-boat/backdrop.jpg");
   if (!backdrop) return null;
 
-  const { recipient, line } = names(card.content);
+  const { recipient, line } = names(card.content, Boolean(sceneLoan(card.templateId, "paper-boat")));
   const addr = address(recipient, 380, 84, 58, 50);
   const { fonts, hand, serif, serifSize } = await loadFonts(line);
   const lineSize = Math.round((line.length > 34 ? 36 : 40) * serifSize);

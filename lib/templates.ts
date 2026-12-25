@@ -1,3 +1,4 @@
+import { MIRROR_LINE_MAX, MIRROR_TEMPLATE } from "./mirror";
 import { Template } from "./types";
 
 export const templates: Template[] = [
@@ -21,6 +22,25 @@ export const templates: Template[] = [
       { name: "recipientName", label: "Their Name", placeholder: "My Crush", type: "text", required: true },
       { name: "senderName", label: "Your Name", placeholder: "Secret Admirer", type: "text", required: true },
        { name: "reason", label: "Why them?", placeholder: "You make me smile every day...", type: "textarea", required: true },
+    ],
+  },
+
+  {
+    id: MIRROR_TEMPLATE,
+    name: "Mirror Letter",
+    description: "One line they can only read in a mirror, right next to their own face",
+    category: "love",
+    emoji: "🪞",
+    tags: ["Romantic", "Partner", "Crush", "Friend", "Family", "Her", "Him"],
+    popularity: 5,
+    estimatedTime: "3 min",
+    previewText: "Look at the person holding this phone.",
+    colors: { primary: "#8e1f45", secondary: "#f6d5cd", accent: "#5a1230" },
+    fields: [
+      { name: "recipientName", label: "Their Name", placeholder: "Riya", type: "text", required: true },
+      { name: "senderName", label: "Your Name", placeholder: "Arjun", type: "text", required: true },
+      { name: "mirrorLine", label: "What the mirror says", placeholder: "That's who I'm in love with.", type: "text", required: true, maxLength: MIRROR_LINE_MAX },
+      { name: "message", label: "The rest, once they turn the phone around", placeholder: "You never see what I see, so I borrowed your mirror...", type: "textarea", required: true },
     ],
   },
 

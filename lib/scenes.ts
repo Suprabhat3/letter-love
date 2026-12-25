@@ -215,7 +215,7 @@ export const SCENES: readonly SceneOption[] = [
   },
 ];
 
-/** Which templates offer scenes. Keyed by template id. */
+/** The templates each family was drawn for. Keyed by template id. */
 const TEMPLATE_SCENES: Record<string, readonly SceneId[]> = {
   "whole-city": ["whole-city"],
   "from-where-i-stood": ["from-where-i-stood"],
@@ -226,18 +226,209 @@ const TEMPLATE_SCENES: Record<string, readonly SceneId[]> = {
   "birthday-wish": SCENES.filter((s) => s.family === "birthday").map((s) => s.id),
 };
 
+/**
+ * What a borrowed scene writes or draws differently. A scene was drawn for one
+ * kind of letter, and its own words can be wrong for another: petals that
+ * whisper "my person" are not for a mother. Anything left out stays as the
+ * scene has it.
+ */
+export interface SceneWords {
+  /** Petal Rain: what the caught petals say. */
+  petals?: readonly string[];
+  /**
+   * Balloons and lanterns: what they carry when the letter has no wish of its
+   * own. Straight apostrophes only: the tags' hand has no curly ones.
+   */
+  wish?: string;
+  /** Rangoli: written round the ring, after the name. Phuljhari: in light, above it. */
+  greeting?: string;
+  /** Across the Table: six crossed-out beginnings, then the line under "Hey …". */
+  note?: { crossed: readonly [string, string, string, string, string, string]; vow: string };
+  /** Which moon hangs in a night sky. Eid's is new; Karwa Chauth's is just past full. */
+  moon?: "crescent" | "gibbous";
+}
+
+export interface SceneLoan {
+  id: SceneId;
+  /** Replaces the scene's own line in the editor's picker. */
+  blurb?: string;
+  words?: SceneWords;
+}
+
+const PETALS_FOR_A_CRUSH = [
+  "your smile", "hello", "you", "your laugh", "blushing", "only you", "all day", "my favourite",
+  "daydream", "every day", "just you", "that look", "sunshine", "butterflies",
+];
+const PETALS_FOR_MAA = [
+  "always", "home", "safe", "thank you", "your hands", "warm", "you waited", "your voice",
+  "every day", "you knew", "my first word", "love you", "still your kid", "rest now",
+];
+
+/**
+ * Templates outside those families that borrow a scene, first one the default.
+ *
+ * A borrowed scene is only the way in: it plays, then hands over to the
+ * template's own letter (its theme, blocks and interaction). The defaults are
+ * spread so that neighbours in the gallery don't open on the same painting.
+ *
+ * Before lending one, play it and read every word in it. Never lent: the
+ * bridge, the city, the rooftop and the ribbon bundle carry content of their
+ * own, and the cake and the surprise party say "birthday".
+ */
+const LOANS: Record<string, readonly SceneLoan[]> = {
+  "valentine-ask": [
+    { id: "butterflies" },
+    { id: "petal-rain", words: { petals: PETALS_FOR_A_CRUSH } },
+    { id: "rose-bloom" },
+  ],
+  anniversary: [{ id: "constellation" }, { id: "rose-bloom" }],
+  "reasons-i-love-you": [{ id: "petal-rain" }, { id: "butterflies" }],
+  "open-when": [{ id: "paper-boat" }, { id: "constellation" }],
+  proposal: [{ id: "rose-bloom" }, { id: "constellation" }],
+  "just-because": [{ id: "dandelion" }, { id: "paper-boat" }],
+
+  // Raksha Bandhan falls in the rains, and siblings fold boats.
+  rakhi: [{ id: "paper-boat" }, { id: "rangoli", words: { greeting: "Happy Rakhi" } }],
+  holi: [
+    {
+      id: "rangoli",
+      blurb: "They light one diya and a rangoli made just for them pours itself around it. Then they throw gulal all over it.",
+      words: { greeting: "Holi Hai" },
+    },
+  ],
+  eid: [
+    {
+      id: "lanterns",
+      blurb: "Under the Eid moon, each lantern they release carries part of your wish into the sky, until the whole sky glows.",
+      words: { wish: "May this Eid bring you quiet good news", moon: "crescent" },
+    },
+  ],
+  "karwa-chauth": [
+    {
+      id: "constellation",
+      blurb: "Under the moon you both waited for, they join the stars one by one. The lines become a heart, and their name lights up in the sky.",
+      words: { moon: "gibbous" },
+    },
+    {
+      id: "lanterns",
+      blurb: "The moon is up. Lantern by lantern, they send “May every moon find us together” into the sky, until the whole sky glows.",
+      words: { wish: "May every moon find us together", moon: "gibbous" },
+    },
+  ],
+
+  // A sparkler is for good news of any kind.
+  congratulations: [
+    {
+      id: "phuljhari",
+      blurb: "In the dark, they hold a sparkler and write “You did it” in light, with their own name under it.",
+      words: { greeting: "You did it" },
+    },
+    {
+      id: "balloon-release",
+      blurb: "Balloons tied to a fence post at golden hour. Each one they let go carries a word of your wish into the sky. With no wish, they say “You did it. I always knew.”",
+      words: { wish: "You did it. I always knew." },
+    },
+  ],
+
+  "best-friend": [
+    {
+      id: "paper-boat",
+      blurb: "A paper boat, like the ones you folded as kids when it rained. They send ripples through a stream to guide it, and it carries your letter.",
+    },
+    {
+      id: "balloon-release",
+      blurb: "Balloons tied to a fence post at golden hour. One by one, they carry “Here’s to every year of us” into the sky.",
+      words: { wish: "Here's to every year of us" },
+    },
+    {
+      id: "butterflies",
+      blurb: "Every good day you two have had, kept in a jar. They open it, and the butterflies spell their name.",
+    },
+  ],
+  "friendship-day": [
+    {
+      id: "balloon-release",
+      blurb: "Balloons tied to a fence post at golden hour. One by one, they carry “Here’s to every year of us” into the sky.",
+      words: { wish: "Here's to every year of us" },
+    },
+    {
+      id: "butterflies",
+      blurb: "Every good day you two have had, kept in a jar. They open it, and the butterflies spell their name.",
+    },
+  ],
+
+  "thank-you": [
+    {
+      id: "butterflies",
+      blurb: "Every kind thing they did, kept in a jar. They open it, and the butterflies spell their name.",
+    },
+    { id: "paper-boat" },
+    { id: "dandelion" },
+  ],
+  "proud-of-you": [
+    {
+      id: "balloon-release",
+      blurb: "Balloons tied to a fence post at golden hour. Each one they let go carries a word of your one line into the sky. Without it, they say “I’m so proud of you”.",
+      words: { wish: "I'm so proud of you" },
+    },
+    { id: "dandelion" },
+  ],
+  "teachers-day": [{ id: "dandelion" }, { id: "paper-boat" }],
+  "mothers-day": [
+    { id: "rose-bloom" },
+    {
+      id: "petal-rain",
+      blurb: "Petals fall from a cherry tree in spring. Every one she catches says a small thing you never do, until they gather into a heart around her name.",
+      words: { petals: PETALS_FOR_MAA },
+    },
+  ],
+  "fathers-day": [{ id: "paper-boat" }, { id: "dandelion" }],
+
+  "sorry-card": [
+    {
+      id: "cafe-note",
+      blurb: "On a rainy café table, your note is tucked under their cup. They slide the cup aside and unfold it, past every excuse you crossed out.",
+      words: {
+        note: {
+          crossed: ["hey so", "okay wait", "I don't know how", "to say this", "I'm sorry if", "you felt"],
+          vow: "no more excuses.",
+        },
+      },
+    },
+    { id: "paper-boat" },
+  ],
+
+  // The train has a young man at the window, so it is offered, never assumed.
+  "miss-you": [{ id: "paper-boat" }, { id: "constellation" }, { id: "heartbeat" }],
+  // The same sky over both of them.
+  "long-distance": [{ id: "constellation" }, { id: "paper-boat" }, { id: "heartbeat" }],
+};
+
 export function isSceneId(value: unknown): value is SceneId {
   return typeof value === "string" && SCENES.some((s) => s.id === value);
 }
 
+const sceneOption = (id: SceneId) => SCENES.find((s) => s.id === id)!;
+
 export function scenesForTemplate(templateId: string): readonly SceneOption[] {
+  const loans = LOANS[templateId];
+  if (loans) return loans.map(({ id, blurb }) => (blurb ? { ...sceneOption(id), blurb } : sceneOption(id)));
   const ids = TEMPLATE_SCENES[templateId];
   return ids ? SCENES.filter((s) => ids.includes(s.id)) : [];
 }
 
+/**
+ * The terms a template borrows a scene on, or undefined when the scene is its
+ * own. A borrowed scene hands over to the template's letter and page; a home
+ * scene ends in its family's stationery.
+ */
+export function sceneLoan(templateId: string | undefined, scene: SceneId | undefined): SceneLoan | undefined {
+  return templateId ? LOANS[templateId]?.find(({ id }) => id === scene) : undefined;
+}
+
 /** The scene a fresh card of this template starts on, if any. */
 export function defaultSceneFor(templateId: string): SceneId | undefined {
-  return TEMPLATE_SCENES[templateId]?.[0];
+  return LOANS[templateId]?.[0].id ?? TEMPLATE_SCENES[templateId]?.[0];
 }
 
 export function sceneFamily(id: SceneId): SceneFamily {

@@ -193,6 +193,12 @@ interface TextBlockBase extends BlockBase {
   color?: ColorValue;
   /** Literal copy wrapped around the resolved value, e.g. "I promise to …". */
   prefix?: string;
+  /**
+   * Only add the prefix to text it can grammatically lead into. Senders type
+   * anything here: "forgetting your birthday" wants the "for", while a whole
+   * sentence ("I'm sorry for...") would read "for I'm sorry for...".
+   */
+  prefixWhen?: RegExp;
   suffix?: string;
 }
 

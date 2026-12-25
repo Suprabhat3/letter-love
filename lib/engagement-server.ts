@@ -185,17 +185,20 @@ export async function getReplyContext(
  * Runs after the card exists, and tolerates failure: a reply that saved but did
  * not link is a slightly worse dashboard row, not a lost letter. Losing the
  * whole letter because the parent id was mistyped would be the wrong trade.
+ *
+ * Returns whether it linked, so nobody is notified of a reply to nothing.
  */
 export async function linkReply(
   cardId: string,
   parentId: string,
-): Promise<void> {
-  if (!/^[A-Za-z0-9]{4,64}$/.test(parentId)) return;
+): Promise<boolean> {
+  if (!/^[A-Za-z0-9]{4,64}$/.test(parentId)) return false;
 
-  const { error } = await supabaseAdmin().rpc("link_card_reply", {
+  const { data, error } = await supabaseAdmin().rpc("link_card_reply", {
     p_card_id: cardId,
     p_parent_id: parentId,
   });
 
   if (error) console.error("link_card_reply failed:", error.message);
+  return data === true;
 }

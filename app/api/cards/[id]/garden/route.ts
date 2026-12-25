@@ -1,6 +1,7 @@
 import { ApiError, clientKey, readJson, withHandler } from "@/lib/api";
 import { getPublicCard } from "@/lib/cards-server";
 import { bedSize, validSeed, visitorName, type GardenState } from "@/lib/garden";
+import { notifySender } from "@/lib/push-server";
 import { enforceLimit } from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { getOrCreateViewerId, isBotRequest, viewerHash } from "@/lib/viewer";
@@ -58,6 +59,7 @@ export const POST = withHandler<GardenState, Context>(async (request, { params }
     console.error("Planting failed", error.code);
     throw new ApiError(503, "Couldn’t plant your flower. Please try again.");
   }
+  if (!error) notifySender(id, hash, { kind: "flower" });
   const updated = await read(null);
   if (updated.mine === null) throw new ApiError(409, "That spot just bloomed. Pick another one.");
   return updated;

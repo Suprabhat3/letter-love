@@ -2,9 +2,9 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'LetterLove - AI Powered Love Letters',
+    name: 'LetterLove: Interactive Letters',
     short_name: 'LetterLove',
-    description: 'Create adorable, AI-powered valentine letters and love notes.',
+    description: 'Write a letter that opens like a small scene, and send it as a link.',
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',

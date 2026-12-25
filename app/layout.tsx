@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Dancing_Script, Inter } from "next/font/google";
 import "./globals.css";
+import Analytics from "@/components/Analytics";
 import Providers from "@/components/Providers";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
@@ -18,27 +20,23 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+// The defaults every page starts from. A page only sets its own title and
+// description: Next copies them into the link preview, because there is
+// deliberately no title or description under openGraph and twitter here. A page
+// that defines `openGraph` itself replaces this one whole, image included.
+//
+// No canonical here either. Every page would inherit it and point at the
+// homepage.
 export const metadata: Metadata = {
-  title: "LetterLove - AI Powered Cute & Valentine Letters",
-  description:
-    "Create adorable, AI-powered valentine letters and love notes. Whether you need a cute confession or a heartfelt message, Eugene helps you express your feelings perfectly.",
-  keywords: [
-    "AI powered letter",
-    "cute letters",
-    "valentine letters",
-    "love letters",
-    "AI writing",
-    "romantic letters",
-    "confession letters",
-    "apology letters",
-    "Eugene love letters",
-  ],
+  metadataBase: new URL(SITE_URL),
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
   openGraph: {
-    title: "LetterLove - AI Powered Cute & Valentine Letters",
-    description:
-      "Create adorable, AI-powered valentine letters and love notes. Whether you need a cute confession or a heartfelt message, Eugene helps you express your feelings perfectly.",
-    url: "https://letterlove.fun",
     siteName: "LetterLove",
+    type: "website",
+    // One English version for everyone, written for India first. <html lang> is
+    // plain "en", so nothing tells the rest of the world it isn't for them.
+    locale: "en_IN",
     images: [
       {
         // JPEG, ~70KB: WhatsApp silently drops preview images over ~300KB,
@@ -47,12 +45,12 @@ export const metadata: Metadata = {
         type: "image/jpeg",
         width: 1200,
         height: 630,
-        alt: "LetterLove - AI Powered Letters",
+        alt: "A traveller holding out a letter through a train window. Send a letter they open by hand.",
       },
     ],
-    locale: "en_US",
-    type: "website",
   },
+  // The image comes from openGraph above.
+  twitter: { card: "summary_large_image", creator: "@LetterLoveAI" },
   // Icons & Favicons
   icons: {
     icon: [
@@ -73,15 +71,6 @@ export const metadata: Metadata = {
       },
     ],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "LetterLove - AI Powered Cute & Valentine Letters",
-    description:
-      "Create adorable, AI-powered valentine letters and love notes. Whether you need a cute confession or a heartfelt message, Eugene helps you express your feelings perfectly.",
-    images: ["/og-image.jpg"],
-    creator: "@LetterLoveAI",
-  },
-  metadataBase: new URL("https://letterlove.fun"),
 };
 
 export default function RootLayout({
@@ -110,14 +99,7 @@ export default function RootLayout({
           href="/favicon-16x16.png"
         />
         <link rel="manifest" href="/manifest.webmanifest" />
-        {/* data-domains keeps localhost and preview deploys out of production
-            analytics, so funnel numbers reflect real users only. */}
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="8605b732-710b-4fe0-9820-13125e5e3bc4"
-          data-domains="letterlove.fun"
-        ></script>
+        <Analytics />
       </head>
       <body
         className={`${inter.variable} ${playfair.variable} ${dancing.variable} antialiased`}

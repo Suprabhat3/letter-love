@@ -96,7 +96,7 @@ const WORDS = [
 export const createPetalRain: SceneFactory = (stage, io) => {
   const { ctx } = stage;
   const rand = mulberry32(hashString(`${io.seed}:petal-rain`));
-  const words = shuffled(WORDS, rand);
+  const words = shuffled(io.words?.petals ?? WORDS, rand);
   const name = io.to.trim() || "You";
 
   let w = 0;

@@ -134,7 +134,7 @@ export const createDandelion: SceneFactory = (stage, io) => {
   const sheet = painting("dandelion/seeds");
   const envelope = painting("birthday-card/envelope");
   const random = mulberry32(hashString(io.seed + "|dandelion"));
-  const text = io.to.trim() || "Happy Birthday";
+  const text = io.to.trim() || (io.words ? "For you" : "Happy Birthday");
   const reduce =
     typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const breath = createBreath();

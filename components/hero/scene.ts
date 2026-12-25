@@ -392,10 +392,12 @@ export function createHeroScene(o: HeroSceneOptions) {
   // the painted tree's own spring, for a tap on a branch
   const shake = { x: 0, v: 0 };
 
+  // A phone draws them about 320 device pixels tall, a desktop up to 1280.
+  const size = window.innerWidth < 768 ? "-m" : "";
   const boy = new Image();
-  boy.src = "/hero-1.png";
+  boy.src = `/hero-boy${size}.webp`;
   const girl = new Image();
-  girl.src = "/hero2.png";
+  girl.src = `/hero-girl${size}.webp`;
 
   // --- wind -----------------------------------------------------------------
   const wind = {

@@ -5,6 +5,7 @@ import {
   recordOpen,
   type OpenReport,
 } from "@/lib/engagement-server";
+import { notifySender } from "@/lib/push-server";
 import { enforceLimit } from "@/lib/rate-limit";
 import {
   getOrCreateViewerId,
@@ -63,12 +64,18 @@ export const POST = withHandler<OpenReport, RouteContext>(
     ]);
     const { country, device } = viewerContext(request);
 
-    return recordOpen({
+    const viewer = await viewerHash(id, viewerId);
+    const isOwner = Boolean(user && owner && user.id === owner);
+
+    const report = await recordOpen({
       cardId: id,
-      viewerHash: await viewerHash(id, viewerId),
-      isOwner: Boolean(user && owner && user.id === owner),
+      viewerHash: viewer,
+      isOwner,
       country,
       device,
     });
+    // Every open asks; the database answers yes to the first real one only.
+    if (!isOwner) notifySender(id, viewer, { kind: "open" });
+    return report;
   },
 );

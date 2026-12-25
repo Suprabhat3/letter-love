@@ -85,8 +85,24 @@ export const sorryTheme: ThemeDraft = {
     { type: "hero", phase: "pre", media: { kind: "emoji", value: "🥺", sizeRem: 6 } },
     { type: "title", phase: "pre", text: "I'm So Sorry", color: "primary", size: "xl" },
     { type: "subtitle", phase: "pre", field: "recipientName", fallback: "Dear Friend" },
-    { type: "body", phase: "pre", field: "reason", fallback: "everything", prefix: "for" },
-    { type: "quote", phase: "pre", field: "promise", prefix: "I promise to" },
+    // A fragment ("forgetting your birthday", "my temper") keeps the lead-in it
+    // was written for. A sentence stands on its own.
+    {
+      type: "body",
+      phase: "pre",
+      field: "reason",
+      fallback: "everything",
+      prefix: "for",
+      prefixWhen: /^(?:\w+ing|not|my|the|that|this|what|how|all|every(?:thing)?)\b[^\n]{0,120}$/i,
+    },
+    {
+      type: "quote",
+      phase: "pre",
+      field: "promise",
+      prefix: "I promise to",
+      prefixWhen:
+        /^(?:always|never|not|be|become|do|make|take|give|keep|stop|start|try|listen|hear|talk|speak|tell|say|ask|call|text|reply|answer|think|learn|remember|understand|respect|trust|love|care|treat|stay|come|show|help|put|let|work|change|improve|control|spend|buy|bring|plan|cook)\b/i,
+    },
     {
       type: "eyebrow",
       phase: "pre",

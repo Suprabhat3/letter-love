@@ -43,6 +43,13 @@ export const LIMITS = {
 
   // Each one stores a file. Generous for the same CGNAT reason as anon_create.
   photo_upload: 100,
+
+  // Turning on notifications for a letter. One tap each, and generous for the
+  // same CGNAT reason.
+  push_subscribe: 200,
+  // Counted per card, not per person: how many replies a day can buzz the
+  // sender's phone. Past this they still arrive, just quietly.
+  push_reply: 20,
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;
@@ -63,6 +70,9 @@ const MESSAGES: Record<LimitKind, string> = {
   photo_upload: "You have added a lot of photos today. Please try again tomorrow.",
   garden_plant: "Too many requests from your network. Please try again later.",
   card_react: "Too many requests from your network. Please try again later.",
+  push_subscribe: "Too many requests from your network. Please try again later.",
+  // Never shown: see `deliver` in lib/push-server.ts.
+  push_reply: "This letter has had a lot of replies today.",
 };
 
 /**

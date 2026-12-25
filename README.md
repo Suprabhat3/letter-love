@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LetterLove
 
-## Getting Started
+Write a letter, get a private link, send it on WhatsApp. A letter opens with a small scene the reader plays through, such as a paper boat to guide or a jar of butterflies to open, or in a classic envelope. There are templates for love, birthdays, apologies, friends, family and festivals. Live at [letterlove.fun](https://letterlove.fun).
 
-First, run the development server:
+Built with Next.js (App Router), React, Tailwind CSS and Supabase.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Run it
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+You need [pnpm](https://pnpm.io) and a Supabase project.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install the packages: `pnpm install`
+2. Copy `.env.example` to `.env` and fill it in. The comments there say what each key is for and which ones are optional.
+3. Set up the database (below).
+4. Start the site: `pnpm dev`, then open http://localhost:3000.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Before you finish a change, run `npx tsc --noEmit` and `pnpm lint`. `pnpm check:secrets` looks for keys that ended up in the browser bundle.
 
-## Learn More
+## Database
 
-To learn more about Next.js, take a look at the following resources:
+Run the SQL in the Supabase SQL editor:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **New project:** run `supabase/schema.sql`, then the files in `supabase/migrations` in number order, starting at `0002`. The schema already includes `0001`.
+- **Existing project:** run only the migrations you haven't run yet, in number order. Read the note at the top of each one first. `0002` has to go out together with the code that needs it.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Where things live
 
-## Deploy on Vercel
+| What | Where |
+| --- | --- |
+| Templates and their fields | `lib/templates.ts` |
+| How a letter looks once it's open | `lib/theme/themes` |
+| Opening scenes: the list, and which template offers which | `lib/scenes.ts` |
+| Opening scenes: the drawing code | `components/card/scenes` |
+| Cover art for the gallery | `lib/gallery.ts` |
+| The editor and the gallery | `components/editor`, `components/templates` |
+| The page a recipient opens | `app/share/[id]`, `components/card` |
+| Festival dates, checked by hand each year | `lib/occasions.ts` |
+| Titles, descriptions and the text under each editor | `lib/seo.ts` |
+| Design rules and decisions | `DESIGN.md` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+To add a template, add it to `lib/templates.ts`. It works from there with a default look. A theme, an opening scene and an entry in `lib/seo.ts` make it better.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Letters are private
+
+Whoever has a letter's link can read it, so treat the id in `/share/<id>` like a password:
+
+- Letters stay out of search through the robots rules in `app/share/[id]/page.tsx` and the headers in `next.config.ts`. Don't block `/share` in `app/robots.ts`: crawlers would no longer see those rules, and link previews could break.
+- Everything sent to analytics goes through `lib/umami-config.ts`, which removes ids, names and titles. A new event detail has to be added to `SAFE_PROPS` in `lib/analytics.ts` before it is sent.

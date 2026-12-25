@@ -42,7 +42,7 @@ export default function OpeningPicker({ templateId, options, value, onChange, on
     <div>
       <div role="radiogroup" aria-labelledby="opening-title" className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
         {options.map((option) => {
-          const art = sceneArt(option.id);
+          const art = sceneArt(option.id, templateId);
           return (
             <Tile key={option.id} value={option.id} name={option.name}
               checked={value === option.id} onSelect={() => onChange(option.id)}>

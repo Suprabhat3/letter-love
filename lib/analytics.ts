@@ -12,6 +12,7 @@ export type AnalyticsEvent =
   // how many of those keep it. The drop-off between the last two is the only
   // honest measure of whether the AI is any good.
   | "interview_open"
+  | "interview_lang"
   | "interview_answer"
   | "interview_generate"
   | "interview_variants"
@@ -24,7 +25,29 @@ export type AnalyticsEvent =
   | "scene_select"
   | "reaction_added"
   | "reply_click"
+  // the line under a letter, and the garden's invitation to start another
+  | "brand_click"
+  // the Mirror Letter: did they take it to a mirror, and what became of the photos
+  | "mirror_start"
+  | "mirror_photo"
   | "signup_completed";
+
+/**
+ * The only event details that leave the browser. Umami is a third party, and
+ * whoever holds a letter's id can read the letter, so nothing on this list may
+ * ever be an id, a name or something a visitor typed. The filter itself is in
+ * lib/umami-config.ts.
+ */
+export const SAFE_PROPS = [
+  "template", "scene", "tone", "lang", "field", "step", "edit",
+  "channel", "source", "from", "href",
+  "returning", "skipped", "interaction", "refusals", "emoji",
+] as const;
+
+/** Callers may still pass `card`, the letter's id. It is dropped, never sent. */
+type EventProps = Partial<
+  Record<(typeof SAFE_PROPS)[number] | "card", string | number | boolean>
+>;
 
 type UmamiGlobal = {
   track: (name: string, data?: Record<string, unknown>) => void;
@@ -32,7 +55,7 @@ type UmamiGlobal = {
 
 export function track(
   event: AnalyticsEvent,
-  props?: Record<string, string | number | boolean>,
+  props?: EventProps,
 ): void {
   if (typeof window === "undefined") return;
   const umami = (window as unknown as { umami?: UmamiGlobal }).umami;

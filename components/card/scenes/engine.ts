@@ -9,6 +9,7 @@
 import { useEffect, useRef } from "react";
 import { mulberry32, hashString } from "@/lib/rand";
 import type { RoofMoment } from "@/lib/rooftop";
+import type { SceneWords } from "@/lib/scenes";
 import type { Sound } from "./sound";
 
 export { mulberry32, hashString };
@@ -35,6 +36,8 @@ export interface SceneIO {
   wish?: string;
   /** "Turning …" from a birthday card, as typed (may be empty or not a number). */
   age?: string;
+  /** Set when a template borrows the scene: its words for this kind of letter. */
+  words?: SceneWords;
   /** Seeds per-letter variation (the rangoli pattern, the skyline). */
   seed: string;
   sound: Sound;
@@ -361,6 +364,44 @@ export function drawStars(ctx: CanvasRenderingContext2D, stars: Star[], t: numbe
   ctx.globalAlpha = 1;
 }
 
+/** A moon on a night sky, with a soft halo. Gibbous is a few days past full. */
+export function drawMoon(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  phase: "crescent" | "gibbous" = "crescent",
+) {
+  ctx.globalCompositeOperation = "lighter";
+  stamp(ctx, glow("#ffe6d0", 0.3), x, y, r * (phase === "gibbous" ? 11 : 9), phase === "gibbous" ? 0.34 : 0.22);
+  ctx.globalCompositeOperation = "source-over";
+  const c = r + 2;
+  const moon = offscreen(c * 2, c * 2, 2);
+  moon.ctx.fillStyle = "#fff1e2";
+  moon.ctx.beginPath();
+  if (phase === "gibbous") {
+    // The whole disc faintly, or the lit part alone reads as an egg.
+    moon.ctx.globalAlpha = 0.4;
+    moon.ctx.arc(c, c, r, 0, Math.PI * 2);
+    moon.ctx.fill();
+    // A lit half, and a terminator that has only just started to close.
+    moon.ctx.globalAlpha = 1;
+    moon.ctx.beginPath();
+    const tilt = -0.35;
+    moon.ctx.ellipse(c, c, r, r, tilt, Math.PI / 2, Math.PI * 1.5);
+    moon.ctx.ellipse(c, c, r * 0.8, r, tilt, -Math.PI / 2, Math.PI / 2);
+    moon.ctx.fill();
+  } else {
+    moon.ctx.arc(c, c, r, 0, Math.PI * 2);
+    moon.ctx.fill();
+    moon.ctx.globalCompositeOperation = "destination-out";
+    moon.ctx.beginPath();
+    moon.ctx.arc(c + r * 0.45, c - r * 0.2, r * 0.92, 0, Math.PI * 2);
+    moon.ctx.fill();
+  }
+  ctx.drawImage(moon.canvas, x - c, y - c, c * 2, c * 2);
+}
+
 export interface SkyWindow {
   x: number;
   y: number;
@@ -401,6 +442,8 @@ export function makeSkyline(
   base: number,
   maxH: number,
   silhouette = "#06030b",
+  /** One shikhara somewhere right of centre. Off for a festival that isn't Hindu. */
+  temple = true,
 ): Skyline {
   const { canvas, ctx } = offscreen(w, base + 2, Math.min(2, window.devicePixelRatio || 1));
   const windows: SkyWindow[] = [];
@@ -408,7 +451,7 @@ export function makeSkyline(
   ctx.fillStyle = silhouette;
 
   let x = -10;
-  let templeDone = false;
+  let templeDone = !temple;
   while (x < w + 10) {
     const bw = 34 + rand() * 70;
     let bh = maxH * (0.32 + rand() * 0.55);

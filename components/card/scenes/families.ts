@@ -70,7 +70,7 @@ const diwali: FamilyLook = {
   loopInnerBorder: "border-amber-300/10",
   loopTitleClass: "text-amber-100/85",
   loopRule: "#e0b44c",
-  footerClass: "text-amber-100/50",
+  footerClass: "text-amber-100/70",
   sceneTitleClass: "text-amber-100/60",
   ctaGhost: "border-amber-100/20 bg-[#1a0d06]/55 text-amber-100/85 pointer-fine:hover:bg-[#1a0d06]/80",
   ctaLit: "bg-linear-to-r from-amber-300 via-amber-400 to-orange-400 text-amber-950",
@@ -95,7 +95,7 @@ const love: FamilyLook = {
   loopInnerBorder: "border-rose-300/10",
   loopTitleClass: "text-rose-100/85",
   loopRule: "#e8a0ae",
-  footerClass: "text-rose-100/50",
+  footerClass: "text-rose-100/70",
   sceneTitleClass: "text-rose-100/65",
   ctaGhost: "border-rose-100/20 bg-[#2a0b16]/55 text-rose-50/85 pointer-fine:hover:bg-[#2a0b16]/80",
   ctaLit: "bg-linear-to-r from-[#fcd5dc] via-[#f39bb0] to-[#e46b8a] text-[#3b0a1a]",
@@ -120,7 +120,7 @@ const confession: FamilyLook = {
   loopInnerBorder: "border-pink-300/10",
   loopTitleClass: "text-pink-100/85",
   loopRule: "#f5a3bd",
-  footerClass: "text-pink-100/45",
+  footerClass: "text-pink-100/70",
   sceneTitleClass: "text-pink-100/65",
   ctaGhost: "border-pink-100/20 bg-[#12122e]/55 text-pink-50/85 pointer-fine:hover:bg-[#12122e]/80",
   ctaLit: "bg-linear-to-r from-[#ffd6e2] via-[#ff9fbc] to-[#f0628f] text-[#3a0a22]",
@@ -151,7 +151,7 @@ const birthday: FamilyLook = {
   loopInnerBorder: "border-[#d9a86c]/30",
   loopTitleClass: "text-[#8a4a2c]",
   loopRule: "#c9953f",
-  footerClass: "text-[#8a5a3c]/55",
+  footerClass: "text-[#8a5a3c]/85",
   sceneTitleClass: "text-orange-100/65",
   ctaGhost: "border-orange-100/20 bg-[#1e1016]/55 text-orange-50/85 pointer-fine:hover:bg-[#1e1016]/80",
   ctaLit: "bg-linear-to-r from-[#ffe2b8] via-[#ffb98a] to-[#f78f7a] text-[#3d1608]",
@@ -190,7 +190,7 @@ const christmas: FamilyLook = {
   captionClass: "text-indigo-50/90",
   loopTitle: "Light one back",
   loopPanel: "border-amber-200/25 bg-[#0e1136]/88 shadow-xl",
-  footerClass: "text-indigo-100/60",
+  footerClass: "text-indigo-100/75",
   sceneTitleClass: "text-indigo-50/85 [text-shadow:0_1px_8px_rgba(8,8,36,0.9)]",
   ctaGhost: "border-white/20 bg-[#0e1136]/70 text-indigo-50/90 pointer-fine:hover:bg-[#0e1136]/90",
   ctaLit: "bg-linear-to-r from-[#ffe7ac] via-[#ffcf6b] to-[#ffb04a] text-[#3a1a08]",
@@ -212,7 +212,7 @@ const rooftop: FamilyLook = {
   captionClass: "text-violet-50/90",
   loopTitle: "Tell them what you saw",
   loopPanel: "border-amber-200/25 bg-[#1c124a]/90 shadow-xl",
-  footerClass: "text-violet-100/60",
+  footerClass: "text-violet-100/75",
   sceneTitleClass: "text-amber-50/90 [text-shadow:0_1px_8px_rgba(20,10,60,0.9)]",
   ctaGhost: "border-white/20 bg-[#1c124a]/70 text-violet-50/90 pointer-fine:hover:bg-[#1c124a]/90",
   ctaLit: "bg-linear-to-r from-[#fff0c9] via-[#ffcf80] to-[#ffa968] text-[#32124a]",
@@ -223,5 +223,12 @@ export const FAMILIES: Record<SceneFamily, FamilyLook> = { christmas, "new-year"
 
 /** Scenes that bring their own stationery instead of their family's. */
 const SCENE_LOOKS: Partial<Record<SceneId, FamilyLook>> = { "from-where-i-stood": rooftop };
+
+/**
+ * The line over a borrowed scene, in place of its family's `title`: "A love
+ * letter from Riya" is not something to say to Maa.
+ */
+export const borrowedTitle = (to: string, from: string) =>
+  `A letter for ${to.trim() || "you"}${from.trim() ? `, from ${from.trim()}` : ""}`;
 
 export const lookOf = (scene: SceneId): FamilyLook => SCENE_LOOKS[scene] ?? FAMILIES[sceneFamily(scene)];

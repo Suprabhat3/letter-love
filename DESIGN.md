@@ -14,14 +14,20 @@ Both layouts keep preview and sharing visible at every width.
 ## Templates and editor
 
 - **Covers are honest** (`lib/gallery.ts`, `TemplateCover`). A template shows
-  a scene only if the letter really opens with it. Every other template is an
-  open envelope in its own colours, with `previewText` as the letter's first
-  line. Never borrow another template's art.
+  a scene only if the letter really opens with it. A letter sent without one is
+  an open envelope in its own colours, with `previewText` as the letter's first
+  line.
+- **Borrowed openings** (`LOANS` in `lib/scenes.ts`). A template without scenes
+  of its own may borrow one. The scene plays, then hands over to the template's
+  own letter. Play it first and read every word in it: words that don't suit the
+  occasion are replaced in `SceneWords`, and a cover that prints them gets its
+  own frame in `LOAN_ART`.
+- **Mirror Letter** (`components/mirror/`). The one letter that isn't read on
+  the screen. Its photos never leave the phone unless the reader shares them.
 - A new opening needs one entry in `SCENE_ART`. Scenes drawn in code use a
   frame of the finished scene, 1200 × 800, in `public/openings/covers/`.
 - **Gallery** (`/templates`): the next occasion leads, then one sticky filter
-  row, then letters with an opening as large posters, then letters in an
-  envelope as a compact grid. Filters live in the URL.
+  row, then the letters grouped by feeling. Filters live in the URL.
 - **Editor** (`/templates/[id]`): three sections, "Your words", "How it opens"
   and "Lettering". The live preview and the share button stay in view.
 
@@ -393,6 +399,7 @@ the thread: it gets written, given an opening, timed, and sent.
 
 | # | Date | Decision | Why |
 |---|---|---|---|
+| D28 | 2026-12-24 | Every template opens with a scene, most of them borrowed, and the gallery is grouped by feeling. Replaces the envelope grid of D26. | 21 of 29 letters opened in a plain envelope, so most recipients never saw what makes the product different. D26's worry was covers that promise a scene the letter doesn't have; now the letter has it. |
 | D27 | 2026-12-22 | The About page is a founder's letter lying in the hero's meadow, followed by real product examples, and ends at the sunset signpost. Only its first line and signature are in Lucy; the rest is Inter. | The old icon cards and gradient blobs didn't belong to the painted world, and a long passage in Lucy was hard to read. |
 | D26 | 2026-12-22 | The gallery, editor and dashboard share one warm palette. Template covers show the real opening or an envelope, and borrowed art is gone. | Most templates reused another template's painting, so the cards repeated and promised scenes the letter didn't have. |
 | D25 | 2026-11-28 | Chapter 5 on phones becomes a close-up of the mailbox; the landing page's footer becomes a letter's sign-off, without the couple illustration. | User choice. On phones the whole painting was a thin strip with a mailbox too small to see the envelope go in, and the column footer and line-art couple didn't belong to the storybook. |

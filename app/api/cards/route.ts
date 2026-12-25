@@ -9,7 +9,9 @@ import {
 } from "@/lib/cards-server";
 import { linkReply } from "@/lib/engagement-server";
 import { sweepPhotos } from "@/lib/photos-server";
+import { notifySender } from "@/lib/push-server";
 import { enforceLimit } from "@/lib/rate-limit";
+import { getOrCreateViewerId, viewerHash } from "@/lib/viewer";
 
 export const runtime = "nodejs";
 
@@ -49,7 +51,10 @@ export const POST = withHandler(async (request) => {
   // saved but did not link is a slightly poorer dashboard row; a reply lost
   // because the parent id was stale is someone's letter gone.
   if (typeof body.replyTo === "string" && body.replyTo.length > 0) {
-    await linkReply(created.id, body.replyTo);
+    if (await linkReply(created.id, body.replyTo)) {
+      const viewer = await viewerHash(body.replyTo, await getOrCreateViewerId());
+      notifySender(body.replyTo, viewer, { kind: "reply", replyId: created.id });
+    }
   }
 
   return created;

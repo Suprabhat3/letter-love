@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import { coverArt, sceneArt } from "@/lib/gallery";
+import { coverArt } from "@/lib/gallery";
 import type { SceneId } from "@/lib/scenes";
 import type { Template } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -8,8 +8,8 @@ import styles from "./TemplateCover.module.css";
 
 export interface TemplateCoverProps {
   template: Pick<Template, "id" | "emoji" | "colors" | "previewText">;
-  /** Show one particular opening instead of the template's first. */
-  scene?: SceneId;
+  /** Show one particular opening instead of the template's first, or "" for the envelope. */
+  scene?: SceneId | "";
   /** `sizes` for next/image. */
   sizes: string;
   /** Load straight away: only for a cover in the first screen. */
@@ -25,7 +25,7 @@ export interface TemplateCoverProps {
  * Inside a `.group`, hovering lifts the letter out a little further.
  */
 export default function TemplateCover({ template, scene, sizes, priority, className }: TemplateCoverProps) {
-  const art = scene ? sceneArt(scene) : coverArt(template.id);
+  const art = coverArt(template.id, scene);
 
   if (art) {
     return (

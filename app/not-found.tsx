@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+// Next adds the noindex itself.
+export const metadata: Metadata = { title: "Page Not Found | LetterLove" };
 
 export default function NotFound() {
   return (

@@ -53,6 +53,8 @@ export const createPhuljhari: SceneFactory = (stage, io) => {
   const { ctx } = stage;
   const rand = mulberry32(hashString(`${io.seed}:phuljhari`));
   const F = fonts();
+  // The line above their name.
+  const GREETING = io.words?.greeting ?? "Shubh Deepavali";
 
   let w = 0;
   let h = 0;
@@ -101,7 +103,7 @@ export const createPhuljhari: SceneFactory = (stage, io) => {
     const probe = offscreen(4, 4).ctx;
     const name = io.to.trim() || "You";
     const nPx = fitText(probe, name, nameFont, w * 0.86, Math.min(h * 0.19, 150), 30);
-    const sPx = fitText(probe, "Shubh Deepavali", subFont, w * 0.8, Math.min(h * 0.065, 46), 18);
+    const sPx = fitText(probe, GREETING, subFont, w * 0.8, Math.min(h * 0.065, 46), 18);
     const yName = h * 0.44;
     const ySub = yName - nPx * 0.78 - sPx * 0.2;
     gap = clamp(nPx / 22, 3, 5);
@@ -116,7 +118,7 @@ export const createPhuljhari: SceneFactory = (stage, io) => {
       c.fillText(text, w / 2, y);
     };
     const pts = [
-      ...sampleDrawing(w, h, clamp(sPx / 12, 2, 3.5), line("Shubh Deepavali", subFont(sPx), ySub), 900),
+      ...sampleDrawing(w, h, clamp(sPx / 12, 2, 3.5), line(GREETING, subFont(sPx), ySub), 900),
       ...sampleDrawing(w, h, gap, line(name, nameFont(nPx), yName), 1800),
     ];
 
@@ -152,7 +154,7 @@ export const createPhuljhari: SceneFactory = (stage, io) => {
     c.ctx.fillRect(0, 0, w, h);
     sky = c.canvas;
     stars = makeStars(mulberry32(hashString(`${io.seed}:pstars`)), w, h * 0.75, Math.round((w * h) / 4200));
-    skyline = makeSkyline(mulberry32(hashString(`${io.seed}:pcity`)), w, h + 2, h * 0.16, "#030107");
+    skyline = makeSkyline(mulberry32(hashString(`${io.seed}:pcity`)), w, h + 2, h * 0.16, "#030107", !io.words);
     lit = offscreen(w, h, dpr);
     ghost = offscreen(w, h, 1);
     if (!interacted) {

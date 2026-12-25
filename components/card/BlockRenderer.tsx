@@ -43,9 +43,10 @@ function resolveText(block: Textish, content: CardContent): string | null {
 
 function decorate(
   value: string,
-  block: { prefix?: string; suffix?: string },
+  block: { prefix?: string; prefixWhen?: RegExp; suffix?: string },
 ): string {
-  const prefix = block.prefix ? `${block.prefix} ` : "";
+  const fits = !block.prefixWhen || block.prefixWhen.test(value);
+  const prefix = block.prefix && fits ? `${block.prefix} ` : "";
   return `${prefix}${value}${block.suffix ?? ""}`;
 }
 

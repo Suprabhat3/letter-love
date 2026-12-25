@@ -14,7 +14,8 @@ import { quiet } from "./styles";
 /** The template's own cover, or a plain one for a template that no longer exists. */
 function PlainCover({ letter, sizes, className }: { letter: Letter; sizes: string; className?: string }) {
   if (letter.template) {
-    return <TemplateCover template={letter.template} scene={letter.scene || undefined} sizes={sizes} className={className} />;
+    // A letter saved without a scene arrives in an envelope, whatever its template opens with now.
+    return <TemplateCover template={letter.template} scene={letter.scene ?? ""} sizes={sizes} className={className} />;
   }
   return (
     <div aria-hidden className={cn("grid place-items-center bg-(--ll-rose-100) text-[#91204b]", className)}>

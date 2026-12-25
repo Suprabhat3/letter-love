@@ -259,7 +259,7 @@ export const createRangoli: SceneFactory = (stage, io) => {
         await ensureFont(font(20));
         const rt = R * 0.905;
         const name = io.to.trim() || "You";
-        const text = `${name}  •  Shubh Deepavali  •  `;
+        const text = `${name}  •  ${io.words?.greeting ?? "Shubh Deepavali"}  •  `;
         probe.font = font(100);
         const circ = Math.PI * 2 * rt * 0.97;
         let px = (100 * circ) / probe.measureText(text).width;

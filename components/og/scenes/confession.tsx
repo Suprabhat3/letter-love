@@ -3,7 +3,8 @@
 // it the way the scene writes it: "For {name}" on the folded café note and on
 // the note at the train window, the chat to {name} on the 2 a.m. phone, and
 // {name} on the jar's tag and in the sky the butterflies spell it in. One line
-// says who it's from: "{sender} has something to tell you".
+// says who it's from: "{sender} has something to tell you". A letter that only
+// borrows the scene says "{sender} wrote you a letter" instead.
 //
 // The painted art is pre-cut by scripts/og-art-confession.py into
 // public/og/<scene>/ (Satori cannot draw WebP). The geometry constants here
@@ -11,19 +12,22 @@
 
 import type { CSSProperties } from "react";
 import { ImageResponse } from "next/og";
+import { sceneLoan, type SceneId } from "@/lib/scenes";
 import { ogArt, type OgCard, type SceneOg } from "../ogArt";
 import { clip, googleFont, localFont, rng, type Font } from "../ogFonts";
 
 const W = 1200;
 const H = 630;
 
-function names(card: OgCard) {
+function names(card: OgCard, scene: SceneId) {
   const to = card.content.recipientName?.trim() ?? "";
   const from = card.content.senderName?.trim() ?? "";
   return {
     /** The recipient as written into the scene ("" when the card has none). */
     to: clip(to, 22),
     from: clip(from || "Someone", 22),
+    /** The rest of the sender's line. */
+    tail: sceneLoan(card.templateId, scene) ? " wrote you a letter" : " has something to tell you",
   };
 }
 
@@ -96,12 +100,12 @@ async function faces(need: { hand?: boolean; script?: string; serif: string; ui?
   };
 }
 
-const TAIL = " has something to tell you";
 const SITE = "letterlove.fun";
 
 /** "{sender} has something to tell you", the sender's name a touch brighter. */
 function SenderLine({
   from,
+  tail,
   f,
   size,
   color,
@@ -110,6 +114,7 @@ function SenderLine({
   center,
 }: {
   from: string;
+  tail: string;
   f: Faces;
   size: number;
   color: string;
@@ -132,7 +137,7 @@ function SenderLine({
       }}
     >
       <span style={{ color: accent }}>{from}</span>
-      <span style={{ whiteSpace: "pre" }}>{TAIL}</span>
+      <span style={{ whiteSpace: "pre" }}>{tail}</span>
     </div>
   );
 }
@@ -212,10 +217,10 @@ const NOTE = { cx: 515, cy: 408, w: 430, tilt: -6 };
 const INK = "#2d4777";
 
 export const cafeOg: SceneOg = async (card, size) => {
-  const { to, from } = names(card);
+  const { to, from, tail } = names(card, "cafe-note");
   const art = await ogArt("cafe/backdrop.jpg");
   if (!art) return null;
-  const f = await faces({ hand: true, serif: `${from}${TAIL}${SITE}` });
+  const f = await faces({ hand: true, serif: `${from}${tail}${SITE}` });
   const ad = address(to, "For", 96, NOTE.w * 0.84, 0.37, 30);
 
   return new ImageResponse(
@@ -232,8 +237,9 @@ export const cafeOg: SceneOg = async (card, size) => {
       <div style={{ position: "absolute", left: 60, bottom: 34, display: "flex" }}>
         <SenderLine
           from={from}
+          tail={tail}
           f={f}
-          size={fit(from + TAIL, 38, 820, 0.46, 24)}
+          size={fit(from + tail, 38, 820, 0.46, 24)}
           color="#fbeedd"
           accent="#ffd3a8"
           shadow="0 2px 14px rgba(20,8,0,0.85)"
@@ -255,7 +261,7 @@ const PINK = "#ff5c8f";
 const KEYS = ["qwertyuiop", "asdfghjkl", "zxcvbnm", " "];
 
 export const draftsOg: SceneOg = async (card, size) => {
-  const { to, from } = names(card);
+  const { to, from, tail } = names(card, "drafts");
   const [art, thumbs] = await Promise.all([ogArt("drafts/backdrop.jpg"), ogArt("drafts/thumbs.png")]);
   if (!art) return null;
   const who = to || "you";
@@ -263,7 +269,7 @@ export const draftsOg: SceneOg = async (card, size) => {
   const typed = `hey ${who}… can I tell you something?`;
   const initial = (to[0] ?? "♡").toUpperCase();
   const f = await faces({
-    serif: `${from}${TAIL}${SITE}2:13 a.m.`,
+    serif: `${from}${tail}${SITE}2:13 a.m.`,
     ui: `${contact}${initial}${typed}onlinegn :)goodnight!Today 11:48 PM2:13↑${KEYS.join("")}`,
   });
   const rand = rng(card.id);
@@ -474,10 +480,10 @@ export const draftsOg: SceneOg = async (card, size) => {
 const TRAIN_NOTE = { cx: 640, cy: 372, w: 300, tilt: -7 };
 
 export const trainOg: SceneOg = async (card, size) => {
-  const { to, from } = names(card);
+  const { to, from, tail } = names(card, "heartbeat");
   const art = await ogArt("train/backdrop.jpg");
   if (!art) return null;
-  const f = await faces({ hand: true, serif: `${from}${TAIL}${SITE}` });
+  const f = await faces({ hand: true, serif: `${from}${tail}${SITE}` });
   const nw = TRAIN_NOTE.w;
   const nh = Math.round(nw * 0.62);
   const ad = address(to, "For", 66, nw * 0.86, 0.37, 22);
@@ -514,8 +520,9 @@ export const trainOg: SceneOg = async (card, size) => {
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 40, display: "flex", justifyContent: "center" }}>
         <SenderLine
           from={from}
+          tail={tail}
           f={f}
-          size={fit(from + TAIL, 38, 900, 0.46, 24)}
+          size={fit(from + tail, 38, 900, 0.46, 24)}
           color="#f6e7d2"
           accent="#ffcf94"
           shadow="0 2px 14px rgba(10,5,0,0.9)"
@@ -548,7 +555,7 @@ const TAG_O = { x: JAR_X + 688 * JAR - 98 * TAG, y: JAR_Y + 352 * JAR - 52 * TAG
 const TAG_TEXT = { cx: TAG_O.x + 143 * TAG, cy: TAG_O.y + 186 * TAG, w: 122 * TAG, h: 150 * TAG, tilt: -16 };
 
 export const butterfliesOg: SceneOg = async (card, size) => {
-  const { to, from } = names(card);
+  const { to, from, tail } = names(card, "butterflies");
   const kinds = [0, 1, 2, 3, 4, 5];
   const [art, ...flies] = await Promise.all([
     ogArt("butterflies/backdrop.jpg"),
@@ -557,7 +564,7 @@ export const butterfliesOg: SceneOg = async (card, size) => {
   ]);
   if (!art) return null;
   const sky = to || "you";
-  const f = await faces({ script: `for${sky}${to}`, serif: `${from}${TAIL}${SITE}` });
+  const f = await faces({ script: `for${sky}${to}`, serif: `${from}${tail}${SITE}` });
   const namePx = fit(sky, 128, 1000, 0.5, 52);
 
   // Butterflies: a ribbon of them rising from the jar to the name, and a few
@@ -686,8 +693,9 @@ export const butterfliesOg: SceneOg = async (card, size) => {
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 36, display: "flex", justifyContent: "center" }}>
         <SenderLine
           from={from}
+          tail={tail}
           f={f}
-          size={fit(from + TAIL, 38, 900, 0.46, 24)}
+          size={fit(from + tail, 38, 900, 0.46, 24)}
           color="#fff3e6"
           accent="#ffd1e1"
           shadow="0 2px 16px rgba(60,20,40,0.9)"

@@ -14,6 +14,20 @@ interface PageProps {
 // row is fetched twice per request.
 const loadCard = cache(getPublicCard);
 
+/**
+ * Letters are private: whoever has the link can read one, and nobody should
+ * find one by searching. next.config.ts sends the same rules as a header, which
+ * also covers the preview and story images. Link previews are not affected.
+ *
+ * `title` is a constant for the same reason. The document title ends up in
+ * browser history, synced tabs and any script on the page. The names belong in
+ * the openGraph title, which only the app showing the preview reads.
+ */
+const PRIVATE: Metadata = {
+  title: "A Letter for You | LetterLove",
+  robots: { index: false, follow: false, noarchive: true, noimageindex: true },
+};
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -22,6 +36,7 @@ export async function generateMetadata({
 
   if (!card) {
     return {
+      ...PRIVATE,
       title: "Letter Not Found | LetterLove",
       description:
         "The letter you are looking for does not exist or has expired.",
@@ -35,7 +50,13 @@ export async function generateMetadata({
   if (card.templateId === "wish-garden") {
     const title = card.content.gardenName || "The Garden of 2027";
     const description = sender + " invites you to plant a wish for the New Year.";
-    return { title, description, openGraph: { title, description }, twitter: { card: "summary_large_image", title, description } };
+    return {
+      ...PRIVATE,
+      title: "A New Year Garden | LetterLove",
+      description,
+      openGraph: { title, description },
+      twitter: { card: "summary_large_image", title, description },
+    };
   }
 
   // Deliberately a teaser, never the letter body. The previous version put
@@ -45,7 +66,7 @@ export async function generateMetadata({
   const teaser = `${sender} wrote something for you. Tap to read it. 💌`;
 
   return {
-    title: `💌 A Letter for ${recipient} from ${sender} | LetterLove`,
+    ...PRIVATE,
     description: `Read this beautiful ${template?.name.toLowerCase() || "letter"} sent via LetterLove.`,
     openGraph: {
       title: `💌 A Letter for ${recipient}`,

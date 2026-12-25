@@ -21,7 +21,7 @@ export async function authHeaders(contentType = "application/json"): Promise<Hea
   return headers;
 }
 
-async function call<T>(
+export async function call<T>(
   method: string,
   path: string,
   body: unknown,
@@ -46,6 +46,12 @@ async function call<T>(
   }
 }
 
+export interface CreatedCard {
+  id: string;
+  /** Guests only. It proves they wrote the card, so never put it in a link. */
+  claimToken?: string;
+}
+
 export async function createCard(
   templateId: string,
   data: StoredCardData,
@@ -53,8 +59,8 @@ export async function createCard(
   replyTo?: string | null,
   /** Ids from `uploadPhoto`, one per slot. */
   photos?: (string | null)[],
-): Promise<{ id: string } | { error: string }> {
-  const result = await call<{ id: string; claimToken?: string }>(
+): Promise<CreatedCard | { error: string }> {
+  const result = await call<CreatedCard>(
     "POST",
     "/api/cards",
     { templateId, data, replyTo: replyTo ?? undefined, photos },
@@ -63,7 +69,7 @@ export async function createCard(
 
   // Anonymous card: hold the token so signing in later can attach it.
   if (result.claimToken) rememberClaimToken(result.claimToken);
-  return { id: result.id };
+  return result;
 }
 
 export async function updateCard(

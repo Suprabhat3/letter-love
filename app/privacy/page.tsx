@@ -45,8 +45,17 @@ export default function PrivacyPage() {
                   the letter or take a photo out of it, we delete the photo.
                 </li>
                 <li>
-                  <strong>Usage Data:</strong> Anonymous analytics to help us
-                  improve the website (e.g., which templates are most popular).
+                  <strong>Usage Data:</strong> We use Umami, an analytics service
+                  without cookies, to count things like which templates are
+                  popular. The address of a letter, the names in it, its title
+                  and its words are removed before anything is sent to Umami.
+                </li>
+                <li>
+                  <strong>Mirror Letter Photos:</strong> If someone opening a
+                  Mirror Letter lets it use the camera, it takes three photos
+                  while they read. The photos stay in their browser. They are
+                  never uploaded to us, and they are gone when the page is closed,
+                  unless that person saves or shares them.
                 </li>
                 <li>
                   <strong>Authentication Data:</strong> If you sign in, we
@@ -61,6 +70,21 @@ export default function PrivacyPage() {
                   every card, so opens of two different cards can never be
                   linked back to the same person. Deleting a card deletes its
                   opens and reactions with it.
+                </li>
+                <li>
+                  <strong>Notifications:</strong> If you tap &ldquo;Tell me when
+                  it&apos;s opened&rdquo;, your browser gives us an address that
+                  reaches it. We keep that address with your letter, next to a
+                  scrambled code for your own browser, so that looking at your own
+                  letter doesn&apos;t notify you. We use them only to tell you when
+                  the letter is opened, reacted to or answered. The notification
+                  travels encrypted through your browser&apos;s own service (Google,
+                  Mozilla, Apple or Microsoft). It can show the name you wrote the
+                  letter to, but never any words from the letter. To turn it off,
+                  tap the same button again before you leave that page, or block
+                  notifications from LetterLove in your browser&apos;s settings,
+                  which stops them for every letter. Deleting the letter deletes
+                  the address with it.
                 </li>
               </ul>
 
@@ -93,9 +117,11 @@ export default function PrivacyPage() {
               </h3>
               <p>
                 We use cookies to remember your preferences and keep you logged
-                in. When you open a card, we also set one cookie holding a
-                random code, so that opening the same card twice is not counted
-                as two different readers. It contains nothing about you and is
+                in. When you open a card, answer one or turn on notifications
+                for one, we also set one cookie holding a random code, so that
+                opening the same card twice is not counted as two different
+                readers and your own visits don&apos;t notify you. It contains
+                nothing about you and is
                 not readable by any script on the page. You can control cookie
                 settings in your browser.
               </p>
@@ -117,12 +143,7 @@ export default function PrivacyPage() {
               </div>
 
               <div className="mt-12 pt-8 border-t border-gray-100 text-center text-sm text-gray-500">
-                Last Updated:{" "}
-                {new Date().toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
-                })}
+                Last Updated: December 24, 2026
               </div>
             </div>
           </motion.div>

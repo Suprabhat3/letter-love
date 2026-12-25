@@ -1,5 +1,6 @@
 import { ApiError, clientKey, readJson, withHandler } from "@/lib/api";
 import { toggleReaction } from "@/lib/engagement-server";
+import { notifySender } from "@/lib/push-server";
 import { enforceLimit } from "@/lib/rate-limit";
 import { isReactionEmoji, type ReactionCounts } from "@/lib/reactions";
 import { getOrCreateViewerId, isBotRequest, viewerHash } from "@/lib/viewer";
@@ -36,10 +37,8 @@ export const POST = withHandler<
 
   await enforceLimit(`ip:${await clientKey(request)}`, "card_react");
 
-  const viewerId = await getOrCreateViewerId();
-  return toggleReaction({
-    cardId: id,
-    viewerHash: await viewerHash(id, viewerId),
-    emoji,
-  });
+  const viewer = await viewerHash(id, await getOrCreateViewerId());
+  const result = await toggleReaction({ cardId: id, viewerHash: viewer, emoji });
+  if (result.active) notifySender(id, viewer, { kind: "reaction" });
+  return result;
 });

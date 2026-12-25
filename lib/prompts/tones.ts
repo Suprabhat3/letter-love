@@ -40,7 +40,7 @@ const SPECS: Record<ToneId, ToneSpec> = {
   },
   apologetic: {
     guidance:
-      "Tone: a real apology. Say sorry for the specific thing in the first line, with no 'but' and no 'if I hurt you'. No excuses, no explaining why it happened, no asking them to forgive you right away. Name the one thing you will actually do differently. Keep it short and a little awkward, the way real apologies are; a long polished apology reads as self-defence.",
+      "Tone: a real apology. Own the specific thing in the first line, with no 'but' and no 'if I hurt you'. No excuses, no explaining why it happened, no asking them to forgive you right away. Name the one thing you will actually do differently. Keep it short and a little awkward, the way real apologies are; a long polished apology reads as self-defence.",
     temperature: 0.6,
   },
   festive: {

@@ -268,7 +268,7 @@ export const proposalTheme: ThemeDraft = {
     { type: "quote", phase: "pre", field: "memory" },
 
     { type: "hero", phase: "post", media: { kind: "emoji", value: "💍", sizeRem: 6, pulse: true } },
-    { type: "title", phase: "post", text: "She said yes!", color: "accent", size: "xl" },
+    { type: "title", phase: "post", text: "You said yes!", color: "accent", size: "xl" },
     { type: "body", phase: "post", text: "Now go call them. Right now." },
     { type: "signature", phase: "post", field: "senderName", prefix: "— yours, forever,", fallback: "Yours" },
     { type: "cta", phase: "post", label: "Make Your Own", href: "/templates" },
@@ -544,5 +544,65 @@ export const justBecauseTheme: ThemeDraft = {
     bgGradient: "linear-gradient(135deg, #fef3c7 0%, white 50%, #f59e0b20 100%)",
     primaryColor: "accent",
     secondaryColor: "secondary",
+  },
+};
+
+/**
+ * The Mirror Letter, once the phone has been turned back round. The line they
+ * read in the glass is printed first, the right way round, so it can be kept.
+ */
+export const mirrorTheme: ThemeDraft = {
+  id: "mirror-letter",
+  name: "Mirror Letter",
+  palette: {
+    primary: "#8e1f45",
+    secondary: "#f6d5cd",
+    accent: "#5a1230",
+    ink: "#3d1a28",
+    paper: "#fffafa",
+    glow: "#e8a9a0",
+  },
+  surface: { kind: "paper", texture: "linen", tint: "paper" },
+  frame: { kind: "rounded", radiusPx: 14, shadow: "xl" },
+  layout: "letter-sheet",
+  ambient: {
+    enabled: true,
+    blobs: [
+      { anchor: "top-left", sizePx: 640, color: "secondary", opacity: 0.5, durationSec: 14 },
+      { anchor: "bottom-right", sizePx: 600, color: "glow", opacity: 0.28, durationSec: 18, delaySec: 3 },
+    ],
+  },
+  // Quiet on purpose: the mirror was the show.
+  decor: [],
+  motion: {
+    intro: "fade",
+    introDelayMs: 200,
+    staggerMs: 160,
+    reveal: "lines",
+    revealStepMs: 460,
+  },
+  blocks: [
+    { type: "eyebrow", text: "What the mirror said" },
+    { type: "title", field: "mirrorLine", fallback: "That's who I'm in love with.", color: "primary", size: "lg" },
+    { type: "subtitle", field: "recipientName", suffix: "," },
+    { type: "body", field: "message", fallback: "You never see what I see, so I borrowed your mirror.", paced: true },
+    { type: "signature", field: "senderName", prefix: "—", fallback: "Me" },
+    { type: "cta", label: "Put someone in a mirror", href: "/templates/mirror-letter" },
+  ],
+  envelope: {
+    enabled: false,
+    sealEmoji: "🪞",
+    hint: "Find a mirror",
+    paperColor: "secondary",
+    flapColor: "primary",
+    liningColor: "paper",
+  },
+  og: {
+    title: "You'll need a mirror",
+    mainIcon: "🪞",
+    decorations: "✨",
+    bgGradient: "linear-gradient(150deg, #fbeae4 0%, #efc9c2 100%)",
+    primaryColor: "#8e1f45",
+    secondaryColor: "#f6d5cd",
   },
 };

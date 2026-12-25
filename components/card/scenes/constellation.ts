@@ -8,6 +8,7 @@
 
 import {
   clamp,
+  drawMoon,
   drawParticles,
   drawStars,
   easeOutCubic,
@@ -25,6 +26,7 @@ import {
   type Star,
 } from "./engine";
 import { PENTA, heartAt, heartPath, namePoints } from "./loveKit";
+import type { SceneWords } from "@/lib/scenes";
 
 const K = 10;
 
@@ -108,7 +110,7 @@ export const createConstellation: SceneFactory = (stage, io) => {
       k.x = hx + k.u * S;
       k.y = hy + k.v * S;
     }
-    sky = makeSky(w, h, mulberry32(hashString(`${io.seed}:night`)));
+    sky = makeSky(w, h, mulberry32(hashString(`${io.seed}:night`)), io.words?.moon);
     stars = makeStars(mulberry32(hashString(`${io.seed}:stars`)), w, h * 0.85, Math.round(clamp((w * h) / 3600, 120, 340)));
     void buildName();
   }
@@ -447,8 +449,8 @@ export const createConstellation: SceneFactory = (stage, io) => {
   };
 };
 
-/** Deep plum night: gradient, the Milky Way, a crescent moon, a hill with a tree. */
-function makeSky(w: number, h: number, rand: () => number): HTMLCanvasElement {
+/** Deep plum night: gradient, the Milky Way, a moon, a hill with a tree. */
+function makeSky(w: number, h: number, rand: () => number, moon?: SceneWords["moon"]): HTMLCanvasElement {
   const { canvas, ctx } = offscreen(w, h, 1);
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, "#06030d");
@@ -476,22 +478,7 @@ function makeSky(w: number, h: number, rand: () => number): HTMLCanvasElement {
   }
   ctx.globalAlpha = 1;
 
-  // Crescent moon.
-  const mr = Math.min(w, h) * 0.034;
-  const mx = w * 0.84;
-  const my = h * 0.12;
-  stamp(ctx, glow("#ffe6d0", 0.3), mx, my, mr * 9, 0.22);
-  ctx.globalCompositeOperation = "source-over";
-  const moon = offscreen(mr * 2 + 4, mr * 2 + 4, 2);
-  moon.ctx.fillStyle = "#fff1e2";
-  moon.ctx.beginPath();
-  moon.ctx.arc(mr + 2, mr + 2, mr, 0, Math.PI * 2);
-  moon.ctx.fill();
-  moon.ctx.globalCompositeOperation = "destination-out";
-  moon.ctx.beginPath();
-  moon.ctx.arc(mr + 2 + mr * 0.45, mr + 2 - mr * 0.2, mr * 0.92, 0, Math.PI * 2);
-  moon.ctx.fill();
-  ctx.drawImage(moon.canvas, mx - mr - 2, my - mr - 2, mr * 2 + 4, mr * 2 + 4);
+  drawMoon(ctx, w * 0.84, h * 0.12, Math.min(w, h) * (moon === "gibbous" ? 0.05 : 0.034), moon);
 
   // A hill, and one tree on it.
   ctx.fillStyle = "#0b0511";
